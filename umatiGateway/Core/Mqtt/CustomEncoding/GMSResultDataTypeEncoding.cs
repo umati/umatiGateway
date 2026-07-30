@@ -1,14 +1,14 @@
 ﻿// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2025 FVA GmbH - interop4x. All rights reserved.
+// Copyright (c) 2026 Verein Deutscher Werkzeugmaschinenfabriken e.V. . All rights reserved.
 using Newtonsoft.Json.Linq;
 using Opc.Ua;
-using Org.BouncyCastle.Asn1.X509.Qualified;
 
 namespace umatiGateway.Core.Mqtt.CustomEncoding
 {
     public class GMSResultDataTypeEncoding : ICustomEncoding
     {
-        private static ExpandedNodeId GMSResultEncodingId = new ExpandedNodeId(new NodeId(5008), "http://opcfoundation.org/UA/Machinery/Result/");
+        private static readonly ExpandedNodeId GMSResultEncodingId = new ExpandedNodeId(new NodeId(5008), "http://opcfoundation.org/UA/Machinery/Result/");
         public string FullFieldName { get => "GMSResultDataTypeEncoding"; }
         public ExpandedNodeId NodeId { get => GMSResultEncodingId; }
         public GMSResultDataTypeEncoding()
@@ -23,12 +23,12 @@ namespace umatiGateway.Core.Mqtt.CustomEncoding
         {
         }
 
-        public JObject? decode(ExtensionObject eto)
+        public JObject? decode(ExtensionObject etobj)
         {
-            ExtensionObjectEncoding encoding = eto.Encoding;
+            ExtensionObjectEncoding encoding = etobj.Encoding;
             switch (encoding)
             {
-                case ExtensionObjectEncoding.Binary: return decodeBinary(eto);
+                case ExtensionObjectEncoding.Binary: return decodeBinary(etobj);
                 case ExtensionObjectEncoding.Xml: throw new CustomEncodingException($"Unable to decode ResultDataType. Xml decoding not implemented.");
                 case ExtensionObjectEncoding.Json: throw new CustomEncodingException($"Unable to decode ResultDataType. Json decoding not implemented.");
                 case ExtensionObjectEncoding.None: throw new CustomEncodingException($"Unable to decode ResultDataType. Encoding set to NONE.");
@@ -49,7 +49,7 @@ namespace umatiGateway.Core.Mqtt.CustomEncoding
                 default: throw new CustomEncodingException($"Unable to encode ResultDataType. Mo encoding given.");
             }
         }
-        private JObject? decodeBinary(ExtensionObject eto)
+        private JObject? decodeBinary(ExtensionObject etobj)
         {
             JObject resultData = new JObject();
             JObject resultMetaData = new JObject();
@@ -57,7 +57,7 @@ namespace umatiGateway.Core.Mqtt.CustomEncoding
             resultData.Add("ResultMetaData", resultMetaData);
             try
             {
-                BinaryDecoder binaryDecoder = new BinaryDecoder((byte[])eto.Body, ServiceMessageContext.GlobalContext);
+                BinaryDecoder binaryDecoder = new BinaryDecoder((byte[])etobj.Body, ServiceMessageContext.GlobalContext);
                 int resultDataEncodingMask = binaryDecoder.ReadInt32("EncodingMask");
                 bool hasResultContent = (resultDataEncodingMask >> 0 & 1) == 1;
                 int encodingMask = binaryDecoder.ReadInt32("EncodingMask");
