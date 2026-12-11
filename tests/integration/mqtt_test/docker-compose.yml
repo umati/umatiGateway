@@ -9,7 +9,7 @@ services:
     ports:
       - 1883:1883
   opcuaserver:
-    image: ghcr.io/umati/sample-server:develop
+    image: codeberg.org/umati/sample-server:certfix
     ports:
       - 4840:4840
   gateway:
