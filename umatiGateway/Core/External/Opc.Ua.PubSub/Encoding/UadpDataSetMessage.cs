@@ -65,7 +65,7 @@ namespace Opc.Ua.PubSub.Encoding
         /// <summary>
         /// Constructor for <see cref="UadpDataSetMessage"/> with DataSet parameter
         /// </summary>     
-        public UadpDataSetMessage(DataSet dataSet = null) : this()
+        public UadpDataSetMessage(DataSet dataSet = null!) : this()
         {
             DataSet = dataSet;
         }
@@ -360,20 +360,21 @@ namespace Opc.Ua.PubSub.Encoding
         /// <param name="binaryEncoder"></param>
         private void EncodeMessageDataKeyFrame(BinaryEncoder binaryEncoder)
         {
+            DataSet dataSet = DataSet ?? throw new InvalidOperationException("Cannot encode a UADP message without a DataSet.");
             FieldTypeEncodingMask fieldType = (FieldTypeEncodingMask)(((byte)DataSetFlags1 & kFieldTypeUsedBits) >> 1);
             switch (fieldType)
             {
                 case FieldTypeEncodingMask.Variant:
-                    binaryEncoder.WriteUInt16("DataSetFieldCount", (UInt16)DataSet.Fields.Length);
-                    foreach (Field field in DataSet.Fields)
+                    binaryEncoder.WriteUInt16("DataSetFieldCount", (UInt16)dataSet.Fields.Length);
+                    foreach (Field field in dataSet.Fields)
                     {
                         // 00 Variant type
-                        binaryEncoder.WriteVariant("Variant", field.Value.WrappedValue);
+                        binaryEncoder.WriteVariant("Variant", (field.Value ?? throw new InvalidOperationException("Cannot encode a field without a value.")).WrappedValue);
                     }
                     break;
                 case FieldTypeEncodingMask.DataValue:
-                    binaryEncoder.WriteUInt16("DataSetFieldCount", (UInt16)DataSet.Fields.Length);
-                    foreach (Field field in DataSet.Fields)
+                    binaryEncoder.WriteUInt16("DataSetFieldCount", (UInt16)dataSet.Fields.Length);
+                    foreach (Field field in dataSet.Fields)
                     {
                         // 10 DataValue type 
                         binaryEncoder.WriteDataValue("DataValue", field.Value);
@@ -381,7 +382,7 @@ namespace Opc.Ua.PubSub.Encoding
                     break;
                 case FieldTypeEncodingMask.RawData:
                     // DataSetFieldCount is not persisted for RawData
-                    foreach (Field field in DataSet.Fields)
+                    foreach (Field field in dataSet.Fields)
                     {
                         UadpDataSetMessage.EncodeFieldAsRawData(binaryEncoder, field, CultureInfo.InvariantCulture);
                     }
@@ -398,17 +399,18 @@ namespace Opc.Ua.PubSub.Encoding
         /// <param name="binaryEncoder"></param>
         private void EncodeMessageDataDeltaFrame(BinaryEncoder binaryEncoder)
         {
+            DataSet dataSet = DataSet ?? throw new InvalidOperationException("Cannot encode a UADP message without a DataSet.");
             // calculate the number of fields that will be written
-            int fieldCount = DataSet.Fields.Count(f => f != null);
+            int fieldCount = dataSet.Fields.Count(f => f != null);
 
             // The field count is written for RadData encoding too unlike for KeyFrame message
             binaryEncoder.WriteUInt16("FieldCount", (UInt16)fieldCount);
 
             FieldTypeEncodingMask fieldType = (FieldTypeEncodingMask)(((byte)DataSetFlags1 & kFieldTypeUsedBits) >> 1);
 
-            for (int i = 0; i < DataSet.Fields.Length; i++)
+            for (int i = 0; i < dataSet.Fields.Length; i++)
             {
-                Field field = DataSet.Fields[i];
+                Field field = dataSet.Fields[i];
                 if (field == null) continue; // ignore null fields
 
                 // write field index
@@ -418,7 +420,7 @@ namespace Opc.Ua.PubSub.Encoding
                 {
                     case FieldTypeEncodingMask.Variant:
                         // 00 Variant type
-                        binaryEncoder.WriteVariant("FieldValue", field.Value.WrappedValue);
+                        binaryEncoder.WriteVariant("FieldValue", (field.Value ?? throw new InvalidOperationException("Cannot encode a field without a value.")).WrappedValue);
                         break;
                     case FieldTypeEncodingMask.DataValue:
                         // 10 DataValue type 
@@ -504,7 +506,7 @@ namespace Opc.Ua.PubSub.Encoding
         /// <returns></returns>
         private DataSet DecodeMessageDataKeyFrame(BinaryDecoder binaryDecoder, DataSetReaderDataType dataSetReader)
         {
-            DataSetMetaDataType dataSetMetaData = dataSetReader.DataSetMetaData;
+            DataSetMetaDataType? dataSetMetaData = dataSetReader.DataSetMetaData;
             try
             {
                 ushort fieldCount = 0;
@@ -564,7 +566,9 @@ namespace Opc.Ua.PubSub.Encoding
                 for (int i = 0; i < dataValues.Count; i++)
                 {
                     Field dataField = new Field();
-                    dataField.FieldMetaData = dataSetMetaData?.Fields[i];
+                    dataField.FieldMetaData = dataSetMetaData?.Fields != null && i < dataSetMetaData.Fields.Count
+                        ? dataSetMetaData.Fields[i] ?? new FieldMetaData()
+                        : new FieldMetaData();
                     dataField.Value = dataValues[i];
 
                     if (ExtensionObject.ToEncodeable(dataSetReader.SubscribedDataSet) is TargetVariablesDataType targetVariablesData && targetVariablesData.TargetVariables != null
@@ -579,11 +583,11 @@ namespace Opc.Ua.PubSub.Encoding
 
                 if (dataFields.Count == 0)
                 {
-                    return null; //the dataset cannot be decoded
+                    return null!; //the dataset cannot be decoded
                 }
 
                 DataSet dataSet = new DataSet(dataSetMetaData?.Name);
-                dataSet.DataSetMetaData = dataSetMetaData;
+                dataSet.DataSetMetaData = dataSetMetaData ?? new DataSetMetaDataType();
                 dataSet.Fields = dataFields.ToArray();
                 dataSet.DataSetWriterId = DataSetWriterId;
                 dataSet.SequenceNumber = SequenceNumber;
@@ -592,7 +596,7 @@ namespace Opc.Ua.PubSub.Encoding
             catch (Exception ex)
             {
                 Utils.Trace(ex, "UadpDataSetMessage.DecodeMessageDataKeyFrame");
-                return null;
+                return null!;
             }
         }
 
@@ -604,19 +608,20 @@ namespace Opc.Ua.PubSub.Encoding
         /// <returns></returns>
         private DataSet DecodeMessageDataDeltaFrame(BinaryDecoder binaryDecoder, DataSetReaderDataType dataSetReader)
         {
-            DataSetMetaDataType dataSetMetaData = dataSetReader.DataSetMetaData;
+            DataSetMetaDataType? dataSetMetaData = dataSetReader.DataSetMetaData;
             try
             {
                 FieldTypeEncodingMask fieldType = (FieldTypeEncodingMask)(((byte)DataSetFlags1 & kFieldTypeUsedBits) >> 1);
 
-                if (dataSetMetaData != null)
+                var metadataFields = dataSetMetaData?.Fields;
+                if (metadataFields != null)
                 {
                     // create dataFields collection
                     List<Field> dataFields = new List<Field>();
-                    for (int i = 0; i < dataSetMetaData.Fields.Count; i++)
+                    for (int i = 0; i < metadataFields.Count; i++)
                     {
                         Field dataField = new Field();
-                        dataField.FieldMetaData = dataSetMetaData?.Fields[i];
+                        dataField.FieldMetaData = metadataFields[i] ?? new FieldMetaData();
 
                         if (ExtensionObject.ToEncodeable(dataSetReader.SubscribedDataSet) is TargetVariablesDataType targetVariablesData && targetVariablesData.TargetVariables != null
                             && i < targetVariablesData.TargetVariables.Count)
@@ -634,6 +639,10 @@ namespace Opc.Ua.PubSub.Encoding
                     for (int i = 0; i < fieldCount; i++)
                     {
                         ushort fieldIndex = binaryDecoder.ReadUInt16("FieldIndex");
+                        if (fieldIndex >= dataFields.Count)
+                        {
+                            throw new InvalidOperationException("UADP delta frame contains an invalid field index.");
+                        }
                         // update value in dataFields
 
                         switch (fieldType)
@@ -642,10 +651,12 @@ namespace Opc.Ua.PubSub.Encoding
                                 dataFields[fieldIndex].Value = new DataValue(binaryDecoder.ReadVariant("FieldValue"));
                                 break;
                             case FieldTypeEncodingMask.DataValue:
-                                dataFields[fieldIndex].Value = binaryDecoder.ReadDataValue("FieldValue");
+                                dataFields[fieldIndex].Value = binaryDecoder.ReadDataValue("FieldValue") ?? new DataValue(Variant.Null);
                                 break;
                             case FieldTypeEncodingMask.RawData:
-                                FieldMetaData fieldMetaData = dataSetMetaData.Fields[fieldIndex];
+                                FieldMetaData? fieldMetaData = dataSetMetaData?.Fields != null && fieldIndex < dataSetMetaData.Fields.Count
+                                    ? dataSetMetaData.Fields[fieldIndex]
+                                    : null;
                                 if (fieldMetaData != null)
                                 {
                                     var decodedValue = DecodeRawData(binaryDecoder, fieldMetaData);
@@ -659,7 +670,7 @@ namespace Opc.Ua.PubSub.Encoding
                     }
 
                     DataSet dataSet = new DataSet(dataSetMetaData?.Name);
-                    dataSet.DataSetMetaData = dataSetMetaData;
+                    dataSet.DataSetMetaData = dataSetMetaData ?? new DataSetMetaDataType();
                     dataSet.Fields = dataFields.ToArray();
                     dataSet.IsDeltaFrame = true;
                     dataSet.DataSetWriterId = DataSetWriterId;
@@ -671,7 +682,7 @@ namespace Opc.Ua.PubSub.Encoding
             {
                 Utils.Trace(ex, "UadpDataSetMessage.DecodeMessageDataDeltaFrame");
             }
-            return null;
+            return null!;
         }
 
         /// <summary>
@@ -685,7 +696,7 @@ namespace Opc.Ua.PubSub.Encoding
             try
             {
                 // 01 RawData Field Encoding 
-                var variant = field.Value.WrappedValue;
+                var variant = (field.Value ?? throw new InvalidOperationException("Cannot encode a field without a value.")).WrappedValue;
 
                 if (variant.TypeInfo == null || variant.TypeInfo.BuiltInType == BuiltInType.Null)
                 {
@@ -817,7 +828,7 @@ namespace Opc.Ua.PubSub.Encoding
                     return (StatusCodes.BadDecodingError);
                 }
             }
-            return null;
+            return null!;
         }
 
         /// <summary>
@@ -881,7 +892,7 @@ namespace Opc.Ua.PubSub.Encoding
                 case BuiltInType.ExtensionObject:
                     return binaryDecoder.ReadExtensionObject(null);
                 default:
-                    return null;
+                    return null!;
             }
         }
 

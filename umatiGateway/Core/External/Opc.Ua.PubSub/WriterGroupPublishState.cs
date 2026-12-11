@@ -44,9 +44,9 @@ namespace Opc.Ua.PubSub
         private class DataSetState
         {
             public uint MessageCount;
-            public DataSet LastDataSet;
+            public DataSet? LastDataSet;
 
-            public ConfigurationVersionDataType ConfigurationVersion;
+            public ConfigurationVersionDataType? ConfigurationVersion;
             public DateTime LastMetaDataUpdate;
         }
 
@@ -99,12 +99,12 @@ namespace Opc.Ua.PubSub
             {
                 DataSetState state = GetState(writer);
 
-                ConfigurationVersionDataType version = state.ConfigurationVersion;
+                ConfigurationVersionDataType? version = state.ConfigurationVersion;
                 // no matter what the TransportSettings.MetaDataUpdateTime is the ConfigurationVersion is checked
                 if (version == null)
                 {
                     // keep a copy of ConfigurationVersion
-                    state.ConfigurationVersion = metadata.ConfigurationVersion.Clone() as ConfigurationVersionDataType;
+                    state.ConfigurationVersion = (ConfigurationVersionDataType)metadata.ConfigurationVersion.Clone();
                     state.LastMetaDataUpdate = DateTime.UtcNow;
                     return true;
                 }
@@ -113,7 +113,7 @@ namespace Opc.Ua.PubSub
                     version.MinorVersion != metadata.ConfigurationVersion.MinorVersion)
                 {
                     // keep a copy of ConfigurationVersion
-                    state.ConfigurationVersion = metadata.ConfigurationVersion.Clone() as ConfigurationVersionDataType;
+                    state.ConfigurationVersion = (ConfigurationVersionDataType)metadata.ConfigurationVersion.Clone();
                     state.LastMetaDataUpdate = DateTime.UtcNow;
                     return true;
                 }
@@ -125,13 +125,13 @@ namespace Opc.Ua.PubSub
         /// <summary>
         /// Checks if the DataSet has changed and null
         /// </summary>
-        public DataSet ExcludeUnchangedFields(DataSetWriterDataType writer, DataSet dataset)
+        public DataSet? ExcludeUnchangedFields(DataSetWriterDataType writer, DataSet dataset)
         {
             lock (m_dataSetStates)
             {
                 DataSetState state = GetState(writer);
 
-                DataSet lastDataSet = state.LastDataSet;
+                DataSet? lastDataSet = state.LastDataSet;
 
                 if (lastDataSet == null)
                 {
@@ -152,7 +152,7 @@ namespace Opc.Ua.PubSub
                         continue;
                     }
 
-                    if (field1.Value.StatusCode != field2.Value.StatusCode)
+                    if (field1.Value == null || field2.Value == null || field1.Value.StatusCode != field2.Value.StatusCode)
                     {
                         changed = true;
                         continue;
@@ -164,7 +164,8 @@ namespace Opc.Ua.PubSub
                         continue;
                     }
 
-                    dataset.Fields[ii] = null;
+                    // Null marks an unchanged field in the delta-frame representation.
+                    dataset.Fields[ii] = null!;
                 }
 
                 if (!changed)
@@ -190,7 +191,7 @@ namespace Opc.Ua.PubSub
                 {
 
                     state.ConfigurationVersion =
-                        dataset.DataSetMetaData.ConfigurationVersion.Clone() as ConfigurationVersionDataType;
+                        (ConfigurationVersionDataType)dataset.DataSetMetaData.ConfigurationVersion.Clone();
 
                     if (state.LastDataSet == null)
                     {
@@ -218,7 +219,7 @@ namespace Opc.Ua.PubSub
 
         private DataSetState GetState(DataSetWriterDataType writer)
         {
-            DataSetState state;
+            DataSetState? state;
 
             if (!m_dataSetStates.TryGetValue(writer.DataSetWriterId, out state))
             {

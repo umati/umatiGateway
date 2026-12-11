@@ -39,7 +39,7 @@ namespace Opc.Ua.PubSub
     {
         #region Private Fields
         private readonly object m_lock = new object();
-        private readonly Dictionary<NodeId, Dictionary<uint, DataValue>> m_store;
+        private readonly Dictionary<NodeId, Dictionary<uint, DataValue?>> m_store;
         #endregion
 
         #region Constructor
@@ -48,7 +48,7 @@ namespace Opc.Ua.PubSub
         /// </summary>
         public UaPubSubDataStore()
         {
-            m_store = new Dictionary<NodeId, Dictionary<uint, DataValue>>();
+            m_store = new Dictionary<NodeId, Dictionary<uint, DataValue?>>();
         }
         #endregion
 
@@ -83,7 +83,7 @@ namespace Opc.Ua.PubSub
 
                 if (!m_store.ContainsKey(nodeId))
                 {
-                    var dictionary = new Dictionary<uint, DataValue>();
+                    var dictionary = new Dictionary<uint, DataValue?>();
                     dictionary.Add(Attributes.Value, dv);
                     m_store.Add(nodeId, dictionary);
                 }
@@ -99,7 +99,7 @@ namespace Opc.Ua.PubSub
         /// <param name="nodeId">NodeId identifier for DataValue that will be stored</param>
         /// <param name="attributeId">Default value is <see cref="Attributes.Value"/>.</param>
         /// <param name="dataValue">Default value is null. </param>
-        public void WritePublishedDataItem(NodeId nodeId, uint attributeId = Attributes.Value, DataValue dataValue = null)
+        public void WritePublishedDataItem(NodeId nodeId, uint attributeId = Attributes.Value, DataValue? dataValue = null)
         {
             if (nodeId == null)
             {
@@ -121,7 +121,7 @@ namespace Opc.Ua.PubSub
                 }
                 else
                 {
-                    Dictionary<uint, DataValue> dictionary = new Dictionary<uint, DataValue>();
+                    Dictionary<uint, DataValue?> dictionary = new Dictionary<uint, DataValue?>();
                     dictionary.Add(attributeId, dataValue);
                     m_store.Add(nodeId, dictionary);
                 }
@@ -134,7 +134,7 @@ namespace Opc.Ua.PubSub
         /// <param name="nodeId">NodeId identifier of node</param>
         /// <param name="attributeId">Default value is <see cref="Attributes.Value"/></param>
         /// <returns></returns>
-        public DataValue ReadPublishedDataItem(NodeId nodeId, uint attributeId = Attributes.Value)
+        public DataValue? ReadPublishedDataItem(NodeId nodeId, uint attributeId = Attributes.Value)
         {
             // todo find out why the deltaFrame parameter is not used
             if (nodeId == null)

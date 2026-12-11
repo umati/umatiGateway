@@ -304,6 +304,12 @@ namespace Opc.Ua.PubSub
         {
             if (networkMessage.IsMetaDataMessage)
             {
+                // A metadata message without metadata cannot update a reader.
+                DataSetMetaDataType? receivedMetaData = networkMessage.DataSetMetaData;
+                if (receivedMetaData == null)
+                {
+                    return;
+                }
                 // update configuration of the corresponding reader objects found in this connection configuration
                 List<DataSetReaderDataType> allReaders = GetAllDataSetReaders();
                 foreach (DataSetReaderDataType reader in allReaders)
@@ -316,7 +322,7 @@ namespace Opc.Ua.PubSub
                         if (reader.DataSetWriterId != 0
                             && reader.DataSetWriterId == networkMessage.DataSetWriterId
                             && (reader.DataSetMetaData == null
-                            || !Utils.IsEqual(reader.DataSetMetaData.ConfigurationVersion, networkMessage.DataSetMetaData.ConfigurationVersion)))
+                            || !Utils.IsEqual(reader.DataSetMetaData.ConfigurationVersion, receivedMetaData.ConfigurationVersion)))
                         {
                             raiseChangedEvent = true;
                         }
@@ -329,7 +335,7 @@ namespace Opc.Ua.PubSub
                         {
                             ChangedProperty = ConfigurationProperty.DataSetMetaData,
                             Parent = reader,
-                            NewValue = networkMessage.DataSetMetaData,
+                            NewValue = receivedMetaData,
                             Cancel = false
                         };
 
@@ -344,7 +350,7 @@ namespace Opc.Ua.PubSub
 
                             lock (Lock)
                             {
-                                reader.DataSetMetaData = networkMessage.DataSetMetaData;
+                                reader.DataSetMetaData = receivedMetaData;
                             }
                         }
                     }
@@ -382,13 +388,18 @@ namespace Opc.Ua.PubSub
             }
             else if (networkMessage is Encoding.UadpNetworkMessage)
             {
-                Encoding.UadpNetworkMessage uadpNetworkMessage = networkMessage as Encoding.UadpNetworkMessage;
+                Encoding.UadpNetworkMessage? uadpNetworkMessage = networkMessage as Encoding.UadpNetworkMessage;
 
                 if (uadpNetworkMessage != null)
                 {
                     if (uadpNetworkMessage.UADPDiscoveryType == UADPNetworkMessageDiscoveryType.DataSetWriterConfiguration &&
                         uadpNetworkMessage.UADPNetworkMessageType == UADPNetworkMessageType.DiscoveryResponse)
                     {
+                        if (uadpNetworkMessage.DataSetWriterConfiguration == null ||
+                            uadpNetworkMessage.PublisherId == null)
+                        {
+                            return;
+                        }
                         DataSetWriterConfigurationEventArgs eventArgs = new DataSetWriterConfigurationEventArgs()
                         {
                             DataSetWriterIds = uadpNetworkMessage.DataSetWriterIds,
@@ -409,6 +420,10 @@ namespace Opc.Ua.PubSub
                     else if (uadpNetworkMessage.UADPDiscoveryType == UADPNetworkMessageDiscoveryType.PublisherEndpoint &&
                         uadpNetworkMessage.UADPNetworkMessageType == UADPNetworkMessageType.DiscoveryResponse)
                     {
+                        if (uadpNetworkMessage.PublisherId == null)
+                        {
+                            return;
+                        }
                         PublisherEndpointsEventArgs publisherEndpointsEventArgs = new PublisherEndpointsEventArgs()
                         {
                             PublisherEndpoints = uadpNetworkMessage.PublisherEndpoints,
@@ -520,9 +535,9 @@ namespace Opc.Ua.PubSub
         /// Create and return the current DataSet for the provided dataSetWriter according to current WriterGroupPublishState
         /// </summary>
         /// <returns></returns>
-        protected DataSet CreateDataSet(DataSetWriterDataType dataSetWriter, WriterGroupPublishState state)
+        protected DataSet? CreateDataSet(DataSetWriterDataType dataSetWriter, WriterGroupPublishState state)
         {
-            DataSet dataSet = null;
+            DataSet? dataSet = null;
             //check if dataSetWriter enabled
             if (dataSetWriter.Enabled)
             {
@@ -551,9 +566,9 @@ namespace Opc.Ua.PubSub
         /// <summary>
         /// Handler for <see cref="UaPubSubConfigurator.WriterGroupAdded"/> event. 
         /// </summary>
-        private void UaPubSubConfigurator_WriterGroupAdded(object sender, WriterGroupEventArgs e)
+        private void UaPubSubConfigurator_WriterGroupAdded(object? sender, WriterGroupEventArgs e)
         {
-            PubSubConnectionDataType pubSubConnectionDataType = m_uaPubSubApplication.UaPubSubConfigurator.FindObjectById(e.ConnectionId)
+            PubSubConnectionDataType? pubSubConnectionDataType = m_uaPubSubApplication.UaPubSubConfigurator.FindObjectById(e.ConnectionId)
                 as PubSubConnectionDataType;
             if (m_pubSubConnectionDataType == pubSubConnectionDataType)
             {

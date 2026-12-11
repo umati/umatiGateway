@@ -71,7 +71,8 @@ namespace Opc.Ua.PubSub.Configuration
                 using (FileStream stream = new FileStream(filePath, FileMode.Open, FileAccess.Read))
                 {
                     DataContractSerializer serializer = new DataContractSerializer(typeof(PubSubConfigurationDataType));
-                    return (PubSubConfigurationDataType)serializer.ReadObject(stream);
+                    return serializer.ReadObject(stream) as PubSubConfigurationDataType
+                        ?? throw new SerializationException("The XML does not contain a valid PubSub configuration.");
                 }
             }
             catch (Exception e)

@@ -41,7 +41,7 @@ namespace Opc.Ua.PubSub.PublishedData
         /// Create new instance of <see cref="DataSet"/>
         /// </summary>
         /// <param name="name"></param>
-        public DataSet(string name = null)
+        public DataSet(string? name = null)
         {
             Name = name;
         }
@@ -51,7 +51,7 @@ namespace Opc.Ua.PubSub.PublishedData
         /// <summary>
         /// Get/Set data set name
         /// </summary>
-        public string Name { get; set; }
+        public string? Name { get; set; }
 
         /// <summary>
         /// Get/Set flag that indicates if DataSet is delta frame
@@ -71,12 +71,12 @@ namespace Opc.Ua.PubSub.PublishedData
         /// <summary>
         /// Gets DataSetMetaData for this DataSet
         /// </summary>
-        public DataSetMetaDataType DataSetMetaData { get; set; }
+        public DataSetMetaDataType DataSetMetaData { get; set; } = new DataSetMetaDataType();
 
         /// <summary>
         /// Get/Set data set fields for this data set
         /// </summary>
-        public Field[] Fields { get; set; }
+        public Field[] Fields { get; set; } = Array.Empty<Field>();
         #endregion
 
         #region ICloneable method
@@ -91,12 +91,12 @@ namespace Opc.Ua.PubSub.PublishedData
         /// </summary>
         public new object MemberwiseClone()
         {
-            DataSet copy = base.MemberwiseClone() as DataSet;
+            DataSet copy = (DataSet)base.MemberwiseClone();
             if (DataSetMetaData != null)
             {
                 if (copy != null)
                 {
-                    copy.DataSetMetaData = DataSetMetaData.Clone() as DataSetMetaDataType;
+                    copy.DataSetMetaData = (DataSetMetaDataType)DataSetMetaData.Clone();
                 }
             }
 
@@ -107,11 +107,11 @@ namespace Opc.Ua.PubSub.PublishedData
                     copy.Fields = new Field[Fields.Length];
                     for (int i = 0; i < Fields.Length; i++)
                     {
-                        copy.Fields[i] = Fields[i].Clone() as Field;
+                        copy.Fields[i] = (Field)Fields[i].Clone();
                     }
                 }
             }
-            return copy;
+            return copy ?? throw new InvalidOperationException("Unable to clone DataSet.");
         }
         #endregion
     }

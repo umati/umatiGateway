@@ -53,7 +53,8 @@ namespace Opc.Ua.PubSub.Transport
                                                                    Func<MqttApplicationMessageReceivedEventArgs, Task>? receiveMessageHandler,
                                                                    StringCollection? topicFilter = null)
         {
-            IMqttClient mqttClient = s_mqttClientFactory.Value.CreateMqttClient();
+            IMqttClient mqttClient = s_mqttClientFactory.Value.CreateMqttClient()
+                ?? throw new InvalidOperationException("MQTT client factory returned null.");
 
             // Hook the receiveMessageHandler in case we deal with a subscriber
             if ((receiveMessageHandler != null) && (topicFilter != null))
@@ -62,7 +63,7 @@ namespace Opc.Ua.PubSub.Transport
                 mqttClient.ApplicationMessageReceivedAsync += receiveMessageHandler;
                 mqttClient.ConnectedAsync += async e =>
                 {
-                    Utils.Trace("{0} Connected to MQTTBroker", mqttClient?.Options?.ClientId);
+                    Utils.Trace("{0} Connected to MQTTBroker", mqttClient.Options?.ClientId);
 
                     try
                     {
@@ -72,11 +73,11 @@ namespace Opc.Ua.PubSub.Transport
                             await mqttClient.SubscribeAsync(topic).ConfigureAwait(false);
                         }
 
-                        Utils.Trace("{0} Subscribed to topics: {1}", mqttClient?.Options?.ClientId, string.Join(",", topicFilter));
+                        Utils.Trace("{0} Subscribed to topics: {1}", mqttClient.Options?.ClientId, string.Join(",", topicFilter));
                     }
                     catch (Exception exception)
                     {
-                        Utils.Trace(exception, "{0} could not subscribe to topics: {1}", mqttClient?.Options?.ClientId, string.Join(",", topicFilter));
+                        Utils.Trace(exception, "{0} could not subscribe to topics: {1}", mqttClient.Options?.ClientId, string.Join(",", topicFilter));
                     }
                 };
             }
@@ -84,11 +85,11 @@ namespace Opc.Ua.PubSub.Transport
             {
                 if (receiveMessageHandler == null)
                 {
-                    Utils.Trace("The provided MQTT message handler is null therefore messages will not be processed on client {0}!!!", mqttClient?.Options?.ClientId);
+                    Utils.Trace("The provided MQTT message handler is null therefore messages will not be processed on client {0}!!!", mqttClient.Options?.ClientId);
                 }
                 if (topicFilter == null)
                 {
-                    Utils.Trace("The provided MQTT message topic filter is null therefore messages will not be processed on client {0}!!!", mqttClient?.Options?.ClientId);
+                    Utils.Trace("The provided MQTT message topic filter is null therefore messages will not be processed on client {0}!!!", mqttClient.Options?.ClientId);
                 }
             }
 
@@ -99,14 +100,14 @@ namespace Opc.Ua.PubSub.Transport
                 try
                 {
                     Utils.Trace("Disconnect Handler called on client {0}, reason: {1} was connected: {2}",
-                        mqttClient?.Options?.ClientId,
+                        mqttClient.Options?.ClientId,
                         e.Reason,
                         e.ClientWasConnected);
                     await ConnectAsync(reconnectInterval, mqttClientOptions, mqttClient).ConfigureAwait(false);
                 }
                 catch (Exception excOnDisconnect)
                 {
-                    Utils.Trace("{0} Failed to reconnect after disconnect occurred: {1}", mqttClient?.Options?.ClientId, excOnDisconnect.Message);
+                    Utils.Trace("{0} Failed to reconnect after disconnect occurred: {1}", mqttClient.Options?.ClientId, excOnDisconnect.Message);
                 }
             };
 
@@ -128,17 +129,17 @@ namespace Opc.Ua.PubSub.Transport
                 MqttClientConnectResult result = await mqttClient.ConnectAsync(mqttClientOptions, CancellationToken.None).ConfigureAwait(false);
                 if (MqttClientConnectResultCode.Success == result.ResultCode)
                 {
-                    Utils.Trace("MQTT client {0} successfully connected", mqttClient?.Options?.ClientId);
+                    Utils.Trace("MQTT client {0} successfully connected", mqttClient.Options?.ClientId);
                 }
                 else
                 {
-                    Utils.Trace("MQTT client {0} connect attempt returned {0}", mqttClient?.Options?.ClientId, result?.ResultCode);
+                    Utils.Trace("MQTT client {0} connect attempt returned {0}", mqttClient.Options?.ClientId, result?.ResultCode);
                 }
             }
             catch (Exception e)
             {
                 Utils.Trace("MQTT client {0} connect attempt returned {1} will try to reconnect in {2} seconds",
-                    mqttClient?.Options?.ClientId,
+                    mqttClient.Options?.ClientId,
                     e.Message,
                     reconnectInterval);
             }

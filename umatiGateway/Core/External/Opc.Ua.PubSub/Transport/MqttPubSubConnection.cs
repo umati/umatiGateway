@@ -227,7 +227,7 @@ namespace Opc.Ua.PubSub.Transport
         /// <returns></returns>
         public UaNetworkMessage CreateDataSetMetaDataNetworkMessage(WriterGroupDataType writerGroup, DataSetWriterDataType dataSetWriter)
         {
-            PublishedDataSetDataType publishedDataSet = Application.DataCollector.GetPublishedDataSet(dataSetWriter.DataSetName);
+            PublishedDataSetDataType? publishedDataSet = Application.DataCollector.GetPublishedDataSet(dataSetWriter.DataSetName);
             if (publishedDataSet != null && publishedDataSet.DataSetMetaData != null)
             {
                 if (m_messageCreator != null)
@@ -262,12 +262,19 @@ namespace Opc.Ua.PubSub.Transport
                         try
                         {
                             string? queueName = null;
+                              WriterGroupDataType? writerGroupConfiguration = networkMessage.WriterGroupConfiguration;
+                              if (writerGroupConfiguration == null)
+                              {
+                                  // Publishing requires the writer group used to resolve the broker topic.
+                                  return false;
+                              }
+
                             BrokerTransportQualityOfService qos = BrokerTransportQualityOfService.AtLeastOnce;
 
                             // the network messages that have DataSetWriterId are either metaData messages or SingleDataSet messages and 
                             if (networkMessage.DataSetWriterId != null)
                             {
-                                DataSetWriterDataType? dataSetWriter = networkMessage.WriterGroupConfiguration.DataSetWriters
+                                DataSetWriterDataType? dataSetWriter = writerGroupConfiguration.DataSetWriters
                                     .Find(x => x.DataSetWriterId == networkMessage.DataSetWriterId);
 
                                 if (dataSetWriter != null)
@@ -285,7 +292,7 @@ namespace Opc.Ua.PubSub.Transport
                             if (queueName == null || qos == BrokerTransportQualityOfService.NotSpecified)
                             {
                                 if (ExtensionObject.ToEncodeable(
-                                    networkMessage.WriterGroupConfiguration.TransportSettings) is BrokerWriterGroupTransportDataType transportSettings)
+                                    writerGroupConfiguration.TransportSettings) is BrokerWriterGroupTransportDataType transportSettings)
                                 {
                                     if (queueName == null)
                                     {
@@ -985,8 +992,10 @@ namespace Opc.Ua.PubSub.Transport
 
             var securityConfiguration = new SecurityConfiguration
             {
-                TrustedIssuerCertificates = (CertificateTrustList)mqttTlsOptions.TrustedIssuerCertificates,
-                TrustedPeerCertificates = (CertificateTrustList)mqttTlsOptions.TrustedPeerCertificates,
+                TrustedIssuerCertificates = mqttTlsOptions.TrustedIssuerCertificates is { } issuerStore
+                    ? (CertificateTrustList)issuerStore : new CertificateTrustList(),
+                TrustedPeerCertificates = mqttTlsOptions.TrustedPeerCertificates is { } peerStore
+                    ? (CertificateTrustList)peerStore : new CertificateTrustList(),
                 RejectedCertificateStore = mqttTlsOptions.RejectedCertificateStore,
 
                 RejectSHA1SignedCertificates = true,
@@ -1157,7 +1166,7 @@ namespace Opc.Ua.PubSub.Transport
                     //check if dataSetWriter enabled
                     if (dataSetWriter.Enabled)
                     {
-                        DataSet dataSet = m_mqttConnection.CreateDataSet(dataSetWriter, state);
+                        DataSet? dataSet = m_mqttConnection.CreateDataSet(dataSetWriter, state);
 
                         if (dataSet != null)
                         {
@@ -1291,7 +1300,7 @@ namespace Opc.Ua.PubSub.Transport
                     //check if dataSetWriter enabled
                     if (dataSetWriter.Enabled)
                     {
-                        DataSet dataSet = m_mqttConnection.CreateDataSet(dataSetWriter, state);
+                        DataSet? dataSet = m_mqttConnection.CreateDataSet(dataSetWriter, state);
 
                         if (dataSet != null)
                         {

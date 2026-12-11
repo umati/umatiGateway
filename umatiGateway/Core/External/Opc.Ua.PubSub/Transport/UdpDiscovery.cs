@@ -44,7 +44,7 @@ namespace Opc.Ua.PubSub.Transport
 
         protected readonly object m_lock = new object();
         protected UdpPubSubConnection m_udpConnection;
-        protected List<UdpClient> m_discoveryUdpClients;
+        protected List<UdpClient> m_discoveryUdpClients = new List<UdpClient>();
         #endregion
 
         #region Constructors
@@ -64,17 +64,17 @@ namespace Opc.Ua.PubSub.Transport
         /// <summary>
         /// Get the Discovery <see cref="IPEndPoint"/> from <see cref="PubSubConnectionDataType"/>.TransportSettings.
         /// </summary>
-        public IPEndPoint DiscoveryNetworkAddressEndPoint { get; private set; }
+        public IPEndPoint DiscoveryNetworkAddressEndPoint { get; private set; } = new IPEndPoint(IPAddress.Parse("224.0.2.14"), 4840);
 
         /// <summary>
         /// Get the discovery NetworkInterface name from <see cref="PubSubConnectionDataType"/>.TransportSettings.
         /// </summary>
-        public string DiscoveryNetworkInterfaceName { get; set; }
+        public string DiscoveryNetworkInterfaceName { get; set; } = string.Empty;
 
         /// <summary>
         /// Get the corresponding <see cref="IServiceMessageContext"/>
         /// </summary>
-        public IServiceMessageContext MessageContext { get; private set; }
+        public IServiceMessageContext MessageContext { get; private set; } = null!;
         #endregion
 
         #region Public Methods
@@ -137,8 +137,8 @@ namespace Opc.Ua.PubSub.Transport
                     Utils.Trace(Utils.TraceMasks.Information, "The configuration for connection {0} has custom DiscoveryAddress configuration.",
                               pubSubConnectionConfiguration.Name);
 
-                    DiscoveryNetworkInterfaceName = discoveryNetworkAddressUrlState.NetworkInterface;
-                    DiscoveryNetworkAddressEndPoint = UdpClientCreator.GetEndPoint(discoveryNetworkAddressUrlState.Url);
+                    DiscoveryNetworkInterfaceName = discoveryNetworkAddressUrlState.NetworkInterface ?? string.Empty;
+                    DiscoveryNetworkAddressEndPoint = UdpClientCreator.GetEndPoint(discoveryNetworkAddressUrlState.Url) ?? DiscoveryNetworkAddressEndPoint;
                 }
             }
 
@@ -147,7 +147,8 @@ namespace Opc.Ua.PubSub.Transport
                 Utils.Trace(Utils.TraceMasks.Information, "The configuration for connection {0} will use the default DiscoveryAddress: {1}.",
                               pubSubConnectionConfiguration.Name, kDefaultDiscoveryUrl);
 
-                DiscoveryNetworkAddressEndPoint = UdpClientCreator.GetEndPoint(kDefaultDiscoveryUrl);
+                DiscoveryNetworkAddressEndPoint = UdpClientCreator.GetEndPoint(kDefaultDiscoveryUrl)
+                    ?? throw new InvalidOperationException("Invalid default UDP discovery endpoint.");
             }
         }
 

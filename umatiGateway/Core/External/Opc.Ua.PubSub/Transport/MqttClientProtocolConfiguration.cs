@@ -41,12 +41,12 @@ namespace Opc.Ua.PubSub.Transport
     /// </summary>
     public class MqttTlsCertificates
     {
-        #region Private menbers
+        #region Private members
 
-        private X509Certificate2 m_caCertificate;
-        private X509Certificate2 m_clientCertificate;
+        private X509Certificate2? m_caCertificate;
+        private X509Certificate2? m_clientCertificate;
 
-        #endregion Private menbers
+        #endregion Private members
 
         #region Constructor
         /// <summary>
@@ -55,8 +55,8 @@ namespace Opc.Ua.PubSub.Transport
         /// <param name="caCertificatePath"></param>
         /// <param name="clientCertificatePath"></param>
         /// <param name="clientCertificatePassword"></param>
-        public MqttTlsCertificates(string caCertificatePath = null,
-            string clientCertificatePath = null, string clientCertificatePassword = null)
+        public MqttTlsCertificates(string? caCertificatePath = null,
+            string? clientCertificatePath = null, string? clientCertificatePassword = null)
         {
             CaCertificatePath = caCertificatePath ?? "";
             ClientCertificatePath = clientCertificatePath ?? "";
@@ -91,15 +91,15 @@ namespace Opc.Ua.PubSub.Transport
         {
             CaCertificatePath = "";
             QualifiedName qCaCertificatePath = EnumMqttClientConfigurationParameters.TlsCertificateCaCertificatePath.ToString();
-            CaCertificatePath = keyValuePairs.Find(kvp => kvp.Key.Name.Equals(qCaCertificatePath.Name))?.Value.Value as string;
+            CaCertificatePath = keyValuePairs.Find(kvp => kvp.Key.Name.Equals(qCaCertificatePath.Name))?.Value.Value as string ?? string.Empty;
 
             ClientCertificatePath = "";
             QualifiedName qClientCertificatePath = EnumMqttClientConfigurationParameters.TlsCertificateClientCertificatePath.ToString();
-            ClientCertificatePath = keyValuePairs.Find(kvp => kvp.Key.Name.Equals(qClientCertificatePath.Name))?.Value.Value as string;
+            ClientCertificatePath = keyValuePairs.Find(kvp => kvp.Key.Name.Equals(qClientCertificatePath.Name))?.Value.Value as string ?? string.Empty;
 
             ClientCertificatePassword = "";
             QualifiedName qClientCertificatePassword = EnumMqttClientConfigurationParameters.TlsCertificateClientCertificatePassword.ToString();
-            ClientCertificatePassword = keyValuePairs.Find(kvp => kvp.Key.Name.Equals(qClientCertificatePassword.Name))?.Value.Value as string;
+            ClientCertificatePassword = keyValuePairs.Find(kvp => kvp.Key.Name.Equals(qClientCertificatePassword.Name))?.Value.Value as string ?? string.Empty;
 
             KeyValuePairs = keyValuePairs;
 
@@ -121,6 +121,7 @@ namespace Opc.Ua.PubSub.Transport
         internal string ClientCertificatePassword { get; set; }
 
         internal KeyValuePairCollection KeyValuePairs { get; set; }
+            = new KeyValuePairCollection();
 
         internal List<X509Certificate> X509Certificates
         {
@@ -185,9 +186,9 @@ namespace Opc.Ua.PubSub.Transport
             IgnoreRevocationListErrors = Convert.ToBoolean(kvpMqttOptions.Find(kvp => kvp.Key.Name.Equals(qIgnoreRevocationListErrors.Name))?.Value.Value, CultureInfo.InvariantCulture);
 
             QualifiedName qTrustedIssuerCertificatesStoreType = EnumMqttClientConfigurationParameters.TrustedIssuerCertificatesStoreType.ToString();
-            string issuerCertificatesStoreType = kvpMqttOptions.Find(kvp => kvp.Key.Name.Equals(qTrustedIssuerCertificatesStoreType.Name))?.Value.Value as string;
+            string? issuerCertificatesStoreType = kvpMqttOptions.Find(kvp => kvp.Key.Name.Equals(qTrustedIssuerCertificatesStoreType.Name))?.Value.Value as string ?? string.Empty;
             QualifiedName qTrustedIssuerCertificatesStorePath = EnumMqttClientConfigurationParameters.TrustedIssuerCertificatesStorePath.ToString();
-            string issuerCertificatesStorePath = kvpMqttOptions.Find(kvp => kvp.Key.Name.Equals(qTrustedIssuerCertificatesStorePath.Name))?.Value.Value as string;
+            string? issuerCertificatesStorePath = kvpMqttOptions.Find(kvp => kvp.Key.Name.Equals(qTrustedIssuerCertificatesStorePath.Name))?.Value.Value as string ?? string.Empty;
 
             TrustedIssuerCertificates = new CertificateTrustList
             {
@@ -196,9 +197,9 @@ namespace Opc.Ua.PubSub.Transport
             };
 
             QualifiedName qTrustedPeerCertificatesStoreType = EnumMqttClientConfigurationParameters.TrustedPeerCertificatesStoreType.ToString();
-            string peerCertificatesStoreType = kvpMqttOptions.Find(kvp => kvp.Key.Name.Equals(qTrustedPeerCertificatesStoreType.Name))?.Value.Value as string;
+            string? peerCertificatesStoreType = kvpMqttOptions.Find(kvp => kvp.Key.Name.Equals(qTrustedPeerCertificatesStoreType.Name))?.Value.Value as string ?? string.Empty;
             QualifiedName qTrustedPeerCertificatesStorePath = EnumMqttClientConfigurationParameters.TrustedPeerCertificatesStorePath.ToString();
-            string peerCertificatesStorePath = kvpMqttOptions.Find(kvp => kvp.Key.Name.Equals(qTrustedPeerCertificatesStorePath.Name))?.Value.Value as string;
+            string? peerCertificatesStorePath = kvpMqttOptions.Find(kvp => kvp.Key.Name.Equals(qTrustedPeerCertificatesStorePath.Name))?.Value.Value as string ?? string.Empty;
 
             TrustedPeerCertificates = new CertificateTrustList
             {
@@ -207,9 +208,9 @@ namespace Opc.Ua.PubSub.Transport
             };
 
             QualifiedName qRejectedCertificateStoreStoreType = EnumMqttClientConfigurationParameters.RejectedCertificateStoreStoreType.ToString();
-            string rejectedCertificateStoreStoreType = kvpMqttOptions.Find(kvp => kvp.Key.Name.Equals(qRejectedCertificateStoreStoreType.Name))?.Value.Value as string;
+            string? rejectedCertificateStoreStoreType = kvpMqttOptions.Find(kvp => kvp.Key.Name.Equals(qRejectedCertificateStoreStoreType.Name))?.Value.Value as string ?? string.Empty;
             QualifiedName qRejectedCertificateStoreStorePath = EnumMqttClientConfigurationParameters.RejectedCertificateStoreStorePath.ToString();
-            string rejectedCertificateStoreStorePath = kvpMqttOptions.Find(kvp => kvp.Key.Name.Equals(qRejectedCertificateStoreStorePath.Name))?.Value.Value as string;
+            string? rejectedCertificateStoreStorePath = kvpMqttOptions.Find(kvp => kvp.Key.Name.Equals(qRejectedCertificateStoreStorePath.Name))?.Value.Value as string ?? string.Empty;
 
             RejectedCertificateStore = new CertificateTrustList
             {
@@ -231,14 +232,14 @@ namespace Opc.Ua.PubSub.Transport
         /// <param name="trustedIssuerCertificates">The trusted issuer certificates store identifier</param>
         /// <param name="trustedPeerCertificates">The trusted peer certificates store identifier</param>
         /// <param name="rejectedCertificateStore">The rejected certificates store identifier</param>
-        public MqttTlsOptions(MqttTlsCertificates certificates = null,
+        public MqttTlsOptions(MqttTlsCertificates? certificates = null,
             SslProtocols sslProtocolVersion = SslProtocols.Tls12,
             bool allowUntrustedCertificates = false,
             bool ignoreCertificateChainErrors = false,
             bool ignoreRevocationListErrors = false,
-            CertificateStoreIdentifier trustedIssuerCertificates = null,
-            CertificateStoreIdentifier trustedPeerCertificates = null,
-            CertificateStoreIdentifier rejectedCertificateStore = null
+            CertificateStoreIdentifier? trustedIssuerCertificates = null,
+            CertificateStoreIdentifier? trustedPeerCertificates = null,
+            CertificateStoreIdentifier? rejectedCertificateStore = null
             )
         {
             Certificates = certificates;
@@ -325,15 +326,15 @@ namespace Opc.Ua.PubSub.Transport
         #endregion
 
         #region Internal Properties
-        internal MqttTlsCertificates Certificates { get; set; }
+        internal MqttTlsCertificates? Certificates { get; set; }
         internal SslProtocols SslProtocolVersion { get; set; }
         internal bool AllowUntrustedCertificates { get; set; }
         internal bool IgnoreCertificateChainErrors { get; set; }
         internal bool IgnoreRevocationListErrors { get; set; }
-        internal CertificateStoreIdentifier TrustedIssuerCertificates { get; set; }
-        internal CertificateStoreIdentifier TrustedPeerCertificates { get; set; }
-        internal CertificateStoreIdentifier RejectedCertificateStore { get; set; }
-        internal KeyValuePairCollection KeyValuePairs { get; set; }
+        internal CertificateStoreIdentifier? TrustedIssuerCertificates { get; set; }
+        internal CertificateStoreIdentifier? TrustedPeerCertificates { get; set; }
+        internal CertificateStoreIdentifier? RejectedCertificateStore { get; set; }
+        internal KeyValuePairCollection KeyValuePairs { get; set; } = new KeyValuePairCollection();
         #endregion
     }
 
@@ -357,7 +358,7 @@ namespace Opc.Ua.PubSub.Transport
             CleanSession = true;
             ProtocolVersion = EnumMqttProtocolVersion.V310;
             MqttTlsOptions = null;
-            ConnectionProperties = null;
+            ConnectionProperties = new KeyValuePairCollection();
         }
 
         /// <summary>
@@ -369,12 +370,12 @@ namespace Opc.Ua.PubSub.Transport
         /// <param name="cleanSession">Specifies if the MQTT session to the broker should be clean</param>
         /// <param name="version">The version of the MQTT protocol (default V310)</param>
         /// <param name="mqttTlsOptions">Instance of <see cref="MqttTlsOptions"/></param>
-        public MqttClientProtocolConfiguration(SecureString userName = null,
-                                               SecureString password = null,
-                                               string azureClientId = null,
+        public MqttClientProtocolConfiguration(SecureString? userName = null,
+                                               SecureString? password = null,
+                                               string? azureClientId = null,
                                                bool cleanSession = true,
                                                EnumMqttProtocolVersion version = EnumMqttProtocolVersion.V310,
-                                               MqttTlsOptions mqttTlsOptions = null)
+                                               MqttTlsOptions? mqttTlsOptions = null)
         {
             UserName = userName;
             Password = password;
@@ -432,7 +433,7 @@ namespace Opc.Ua.PubSub.Transport
             QualifiedName qUserName = EnumMqttClientConfigurationParameters.UserName.ToString();
             if (connectionProperties.Find(kvp => kvp.Key.Name.Equals(qUserName.Name))?.Value.Value is string sUserName)
             {
-                foreach (char c in sUserName?.ToCharArray())
+                foreach (char c in sUserName.ToCharArray())
                 {
                     UserName.AppendChar(c);
                 }
@@ -442,7 +443,7 @@ namespace Opc.Ua.PubSub.Transport
             QualifiedName qPassword = EnumMqttClientConfigurationParameters.Password.ToString();
             if (connectionProperties.Find(kvp => kvp.Key.Name.Equals(qPassword.Name))?.Value.Value is string sPassword)
             {
-                foreach (char c in sPassword?.ToCharArray())
+                foreach (char c in sPassword.ToCharArray())
                 {
                     Password.AppendChar(c);
                 }
@@ -469,11 +470,11 @@ namespace Opc.Ua.PubSub.Transport
         #endregion
 
         #region Internal Properties
-        internal SecureString UserName { get; set; }
+        internal SecureString? UserName { get; set; }
 
-        internal SecureString Password { get; set; }
+        internal SecureString? Password { get; set; }
 
-        internal string AzureClientId { get; set; }
+        internal string? AzureClientId { get; set; }
 
         internal bool CleanSession { get; set; }
 
@@ -483,7 +484,7 @@ namespace Opc.Ua.PubSub.Transport
 
         internal EnumMqttProtocolVersion ProtocolVersion { get; set; }
 
-        internal MqttTlsOptions MqttTlsOptions { get; set; }
+        internal MqttTlsOptions? MqttTlsOptions { get; set; }
         #endregion Internal Properties
 
         #region Public Properties
@@ -491,6 +492,7 @@ namespace Opc.Ua.PubSub.Transport
         /// The key value pairs representing the parameters of a MqttClientProtocolConfiguration
         /// </summary>
         public KeyValuePairCollection ConnectionProperties { get; set; }
+            = new KeyValuePairCollection();
         #endregion Public Propertis
     }
 }

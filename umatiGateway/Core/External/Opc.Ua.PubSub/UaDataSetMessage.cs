@@ -69,7 +69,7 @@ namespace Opc.Ua.PubSub
         /// <summary>
         /// Get DataSet
         /// </summary>
-        public DataSet DataSet { get; internal set; }
+        public DataSet? DataSet { get; internal set; }
 
         /// <summary>
         /// Get and Set corresponding DataSetWriterId

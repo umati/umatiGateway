@@ -52,33 +52,33 @@ namespace Opc.Ua.PubSub
         /// <summary>
         /// Event that is triggered when the <see cref="UaPubSubApplication"/> receives a message via its active connections
         /// </summary>
-        public event EventHandler<RawDataReceivedEventArgs> RawDataReceived;
+        public event EventHandler<RawDataReceivedEventArgs>? RawDataReceived;
 
         /// <summary>
         /// Event that is triggered when the <see cref="UaPubSubApplication"/> receives and decodes subscribed DataSets
         /// </summary>
-        public event EventHandler<SubscribedDataEventArgs> DataReceived;
+        public event EventHandler<SubscribedDataEventArgs>? DataReceived;
 
         /// <summary>
         /// Event that is triggered when the <see cref="UaPubSubApplication"/> receives and decodes subscribed DataSet MetaData
         /// </summary>
-        public event EventHandler<SubscribedDataEventArgs> MetaDataReceived;
+        public event EventHandler<SubscribedDataEventArgs>? MetaDataReceived;
 
         /// <summary>
         /// Event that is triggered when the <see cref="UaPubSubApplication"/> receives and decodes subscribed DataSet PublisherEndpoints
         /// </summary>
-        public event EventHandler<PublisherEndpointsEventArgs> PublisherEndpointsReceived;
+        public event EventHandler<PublisherEndpointsEventArgs>? PublisherEndpointsReceived;
 
         /// <summary>
         /// Event that is triggered before the configuration is updated with a new MetaData 
         /// The configuration will not be updated if <see cref="ConfigurationUpdatingEventArgs.Cancel"/> flag is set on true.
         /// </summary>
-        public event EventHandler<ConfigurationUpdatingEventArgs> ConfigurationUpdating;
+        public event EventHandler<ConfigurationUpdatingEventArgs>? ConfigurationUpdating;
 
         /// <summary>
         /// Event that is triggered when the <see cref="UaPubSubApplication"/> receives and decodes subscribed DataSet MetaData
         /// </summary>
-        public event EventHandler<DataSetWriterConfigurationEventArgs> DataSetWriterConfigurationReceived;
+        public event EventHandler<DataSetWriterConfigurationEventArgs>? DataSetWriterConfigurationReceived;
 
         #endregion
 
@@ -89,7 +89,7 @@ namespace Opc.Ua.PubSub
         /// <returns> 
         /// Returns whether the broker certificate is valid and trusted.
         /// </returns>
-        public ValidateBrokerCertificateHandler OnValidateBrokerCertificate;
+        public ValidateBrokerCertificateHandler? OnValidateBrokerCertificate;
         #endregion
 
         #region Constructors
@@ -99,7 +99,7 @@ namespace Opc.Ua.PubSub
         /// </summary>
         /// <param name="dataStore"> The current implementation of <see cref="IUaPubSubDataStore"/> used by this instance of pub sub application</param>
         /// <param name="applicationId"> The application id for instance.</param>
-        private UaPubSubApplication(IUaPubSubDataStore dataStore = null, string applicationId = null)
+        private UaPubSubApplication(IUaPubSubDataStore? dataStore = null, string? applicationId = null)
         {
             m_uaPubSubConnections = new List<IUaPubSubConnection>();
 
@@ -196,7 +196,7 @@ namespace Opc.Ua.PubSub
         /// <param name="configFilePath">The path of the configuration path.</param>
         /// <param name="dataStore"> The current implementation of <see cref="IUaPubSubDataStore"/> used by this instance of pub sub application</param>
         /// <returns>New instance of <see cref="UaPubSubApplication"/></returns>
-        public static UaPubSubApplication Create(string configFilePath, IUaPubSubDataStore dataStore = null)
+        public static UaPubSubApplication Create(string configFilePath, IUaPubSubDataStore? dataStore = null)
         {
             // validate input argument 
             if (configFilePath == null)
@@ -219,8 +219,8 @@ namespace Opc.Ua.PubSub
         /// <param name="pubSubConfiguration">The configuration object.</param>
         /// <param name="dataStore"> The current implementation of <see cref="IUaPubSubDataStore"/> used by this instance of pub sub application</param>
         /// <returns>New instance of <see cref="UaPubSubApplication"/></returns>
-        public static UaPubSubApplication Create(PubSubConfigurationDataType pubSubConfiguration = null,
-            IUaPubSubDataStore dataStore = null)
+        public static UaPubSubApplication Create(PubSubConfigurationDataType? pubSubConfiguration = null,
+            IUaPubSubDataStore? dataStore = null)
         {
             // if no argument received, start with empty configuration
             if (pubSubConfiguration == null)
@@ -364,7 +364,7 @@ namespace Opc.Ua.PubSub
         /// <summary>
         /// Handler for PublishedDataSetAdded event
         /// </summary>
-        private void UaPubSubConfigurator_PublishedDataSetAdded(object sender, PublishedDataSetEventArgs e)
+        private void UaPubSubConfigurator_PublishedDataSetAdded(object? sender, PublishedDataSetEventArgs e)
         {
             DataCollector.AddPublishedDataSet(e.PublishedDataSetDataType);
         }
@@ -374,7 +374,7 @@ namespace Opc.Ua.PubSub
         /// </summary>
         /// <param name="sender"></param>
         /// <param name="e"></param>
-        private void UaPubSubConfigurator_PublishedDataSetRemoved(object sender, PublishedDataSetEventArgs e)
+        private void UaPubSubConfigurator_PublishedDataSetRemoved(object? sender, PublishedDataSetEventArgs e)
         {
             DataCollector.RemovePublishedDataSet(e.PublishedDataSetDataType);
         }
@@ -384,9 +384,9 @@ namespace Opc.Ua.PubSub
         /// </summary>
         /// <param name="sender"></param>
         /// <param name="e"></param>
-        private void UaPubSubConfigurator_ConnectionRemoved(object sender, ConnectionEventArgs e)
+        private void UaPubSubConfigurator_ConnectionRemoved(object? sender, ConnectionEventArgs e)
         {
-            IUaPubSubConnection removedUaPubSubConnection = null;
+            IUaPubSubConnection? removedUaPubSubConnection = null;
             foreach (var connection in m_uaPubSubConnections)
             {
                 if (connection.PubSubConnectionConfiguration.Equals(e.PubSubConnectionDataType))
@@ -407,7 +407,7 @@ namespace Opc.Ua.PubSub
         /// </summary>
         /// <param name="sender"></param>
         /// <param name="e"></param>
-        private void UaPubSubConfigurator_ConnectionAdded(object sender, ConnectionEventArgs e)
+        private void UaPubSubConfigurator_ConnectionAdded(object? sender, ConnectionEventArgs e)
         {
             UaPubSubConnection newUaPubSubConnection = ObjectFactory.CreateConnection(this, e.PubSubConnectionDataType);
             if (newUaPubSubConnection != null)
