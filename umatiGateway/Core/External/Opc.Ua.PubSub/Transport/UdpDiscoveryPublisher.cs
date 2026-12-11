@@ -99,7 +99,7 @@ namespace Opc.Ua.PubSub.Transport
         private void OnUadpDiscoveryReceive(IAsyncResult result)
         {
             // this is what had been passed into BeginReceive as the second parameter:
-            UdpClient socket = result.AsyncState as UdpClient;
+            UdpClient? socket = result.AsyncState as UdpClient;
 
             if (socket == null)
             {
@@ -107,13 +107,13 @@ namespace Opc.Ua.PubSub.Transport
             }
 
             // points towards whoever had sent the message:
-            IPEndPoint source = new IPEndPoint(0, 0);
+            IPEndPoint? source = new IPEndPoint(0, 0);
             // get the actual message and fill out the source:
             try
             {
                 byte[] message = socket.EndReceive(result, ref source);
 
-                if (message != null)
+                if (message != null && source != null)
                 {
                     Utils.Trace(Utils.TraceMasks.Information, "OnUadpDiscoveryReceive received message with length {0} from {1}", message.Length, source.Address);
 
@@ -129,7 +129,7 @@ namespace Opc.Ua.PubSub.Transport
             }
             catch (Exception ex)
             {
-                Utils.Trace(ex, "OnUadpDiscoveryReceive from {0}", source.Address);
+                Utils.Trace(ex, "OnUadpDiscoveryReceive from {0}", source?.Address);
             }
 
             try
@@ -157,7 +157,7 @@ namespace Opc.Ua.PubSub.Transport
 
             UadpNetworkMessage networkMessage = new UadpNetworkMessage();
             // decode the received message
-            networkMessage.Decode(MessageContext, messageBytes, null);
+            networkMessage.Decode(MessageContext, messageBytes, Array.Empty<DataSetReaderDataType>());
 
             if (networkMessage.UADPNetworkMessageType == UADPNetworkMessageType.DiscoveryRequest
                     && networkMessage.UADPDiscoveryType == UADPNetworkMessageDiscoveryType.DataSetMetaData
@@ -230,7 +230,7 @@ namespace Opc.Ua.PubSub.Transport
                 IList<UInt16> dataSetWriterIdsToSend = new List<UInt16>();
                 if (GetDataSetWriterIds != null)
                 {
-                    dataSetWriterIdsToSend = GetDataSetWriterIds.Invoke(m_udpConnection.Application);
+                    dataSetWriterIdsToSend = GetDataSetWriterIds.Invoke(m_udpConnection.Application) ?? dataSetWriterIdsToSend;
                 }
 
                 if (dataSetWriterIdsToSend.Count > 0)
@@ -260,7 +260,7 @@ namespace Opc.Ua.PubSub.Transport
                 IList<EndpointDescription> publisherEndpointsToSend = new List<EndpointDescription>();
                 if (GetPublisherEndpoints != null)
                 {
-                    publisherEndpointsToSend = GetPublisherEndpoints.Invoke();
+                    publisherEndpointsToSend = GetPublisherEndpoints.Invoke() ?? publisherEndpointsToSend;
                 }
 
                 UaNetworkMessage message = m_udpConnection.CreatePublisherEndpointsNetworkMessage(
@@ -280,7 +280,7 @@ namespace Opc.Ua.PubSub.Transport
         /// <param name="socket">The socket which should be reinitialized</param>
         private void Renew(UdpClient socket)
         {
-            UdpClient newsocket = null;
+            UdpClient? newsocket = null;
 
             if (socket is UdpClientMulticast mcastSocket)
             {
@@ -294,6 +294,10 @@ namespace Opc.Ua.PubSub.Transport
             {
                 newsocket = new UdpClientUnicast(ucastSocket.Address, ucastSocket.Port);
             }
+                if (newsocket == null)
+                {
+                    return;
+                }
             m_discoveryUdpClients.Remove(socket);
             m_discoveryUdpClients.Add(newsocket);
             socket.Close();
@@ -311,12 +315,12 @@ namespace Opc.Ua.PubSub.Transport
         /// <summary>
         /// The GetPublisherEndpoints event callback reference to store the EndpointDescription[] to be set as PublisherEndpoints Response message 
         /// </summary>
-        public GetPublisherEndpointsEventHandler GetPublisherEndpoints { get; set; }
+        public GetPublisherEndpointsEventHandler? GetPublisherEndpoints { get; set; }
 
         /// <summary>
         ///  The GetDataSetWriterIds event callback reference to store the DataSetWriter ids to be set as PublisherEndpoints Response message
         /// </summary>
-        public GetDataSetWriterIdsEventHandler GetDataSetWriterIds { get; set; }
+        public GetDataSetWriterIdsEventHandler? GetDataSetWriterIds { get; set; }
 
         #endregion
     }

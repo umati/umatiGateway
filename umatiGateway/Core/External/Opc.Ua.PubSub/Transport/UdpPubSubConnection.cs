@@ -47,8 +47,8 @@ namespace Opc.Ua.PubSub.Transport
         #region Private Fields
         private List<UdpClient> m_publisherUdpClients = new List<UdpClient>();
         private List<UdpClient> m_subscriberUdpClients = new List<UdpClient>();
-        private UdpDiscoverySubscriber m_udpDiscoverySubscriber;
-        private UdpDiscoveryPublisher m_udpDiscoveryPublisher;
+        private UdpDiscoverySubscriber? m_udpDiscoverySubscriber;
+        private UdpDiscoveryPublisher? m_udpDiscoveryPublisher;
         private static int s_sequenceNumber = 0;
         private static int s_dataSetSequenceNumber = 0;
         #endregion
@@ -73,17 +73,17 @@ namespace Opc.Ua.PubSub.Transport
         /// <summary>
         /// Get or set the event handler
         /// </summary>
-        public GetPublisherEndpointsEventHandler GetPublisherEndpoints { get; set; }
+        public GetPublisherEndpointsEventHandler? GetPublisherEndpoints { get; set; }
 
         /// <summary>
         /// Get the NetworkInterface name from configured <see cref="PubSubConnectionDataType"/>.Address.
         /// </summary>
-        public string NetworkInterfaceName { get; set; }
+        public string NetworkInterfaceName { get; set; } = string.Empty;
 
         /// <summary>
         /// Get the <see cref="IPEndPoint"/> from configured <see cref="PubSubConnectionDataType"/>.Address.
         /// </summary>
-        public IPEndPoint NetworkAddressEndPoint { get; private set; }
+        public IPEndPoint? NetworkAddressEndPoint { get; private set; }
 
         /// <summary>
         /// Get the port from configured <see cref="PubSubConnectionDataType"/>.Address
@@ -188,20 +188,20 @@ namespace Opc.Ua.PubSub.Transport
         /// </summary>
         public override IList<UaNetworkMessage> CreateNetworkMessages(WriterGroupDataType writerGroupConfiguration, WriterGroupPublishState state)
         {
-            UadpWriterGroupMessageDataType messageSettings = ExtensionObject.ToEncodeable(writerGroupConfiguration.MessageSettings)
+            UadpWriterGroupMessageDataType? messageSettings = ExtensionObject.ToEncodeable(writerGroupConfiguration.MessageSettings)
                 as UadpWriterGroupMessageDataType;
             if (messageSettings == null)
             {
                 //Wrong configuration of writer group MessageSettings
-                return null;
+                return Array.Empty<UaNetworkMessage>();
             }
-            DatagramWriterGroupTransportDataType transportSettings = ExtensionObject.ToEncodeable(writerGroupConfiguration.TransportSettings)
+            DatagramWriterGroupTransportDataType? transportSettings = ExtensionObject.ToEncodeable(writerGroupConfiguration.TransportSettings)
                 as DatagramWriterGroupTransportDataType;
 
             if (transportSettings == null)
             {
                 //Wrong configuration of writer group TransportSettings
-                return null;
+                return Array.Empty<UaNetworkMessage>();
             }
             List<UaNetworkMessage> networkMessages = new List<UaNetworkMessage>();
 
@@ -212,7 +212,7 @@ namespace Opc.Ua.PubSub.Transport
                 //check if dataSetWriter enabled
                 if (dataSetWriter.Enabled)
                 {
-                    DataSet dataSet = CreateDataSet(dataSetWriter, state);
+                    DataSet? dataSet = CreateDataSet(dataSetWriter, state);
 
                     if (dataSet != null)
                     {
@@ -228,7 +228,7 @@ namespace Opc.Ua.PubSub.Transport
                             });
                         }
 
-                        UadpDataSetWriterMessageDataType dataSetMessageSettings = ExtensionObject.ToEncodeable(dataSetWriter.MessageSettings) as
+                        UadpDataSetWriterMessageDataType? dataSetMessageSettings = ExtensionObject.ToEncodeable(dataSetWriter.MessageSettings) as
                                 UadpDataSetWriterMessageDataType;
                         // check MessageSettings to see how to encode DataSet
                         if (dataSetMessageSettings != null)
@@ -285,13 +285,13 @@ namespace Opc.Ua.PubSub.Transport
 
             foreach (UInt16 dataSetWriterId in dataSetWriterIds)
             {
-                DataSetWriterDataType writer = writers.Where(w => w.DataSetWriterId == dataSetWriterId).FirstOrDefault();
+                DataSetWriterDataType? writer = writers.Where(w => w.DataSetWriterId == dataSetWriterId).FirstOrDefault();
                 if (writer != null)
                 {
-                    WriterGroupDataType writerGroup = PubSubConnectionConfiguration.WriterGroups.Where(wg => wg.DataSetWriters.Contains(writer)).FirstOrDefault();
+                    WriterGroupDataType? writerGroup = PubSubConnectionConfiguration.WriterGroups.Where(wg => wg.DataSetWriters.Contains(writer)).FirstOrDefault();
                     if (writerGroup != null)
                     {
-                        DataSetMetaDataType metaData = Application.DataCollector.GetPublishedDataSet(writer.DataSetName)?.DataSetMetaData;
+                        DataSetMetaDataType? metaData = Application.DataCollector.GetPublishedDataSet(writer.DataSetName)?.DataSetMetaData;
                         if (metaData != null)
                         {
                             UadpNetworkMessage networkMessage = new UadpNetworkMessage(writerGroup, metaData);
@@ -432,7 +432,7 @@ namespace Opc.Ua.PubSub.Transport
                 return networkMessage;
             }
 
-            return null;
+            throw new InvalidOperationException("Cannot create UADP publisher endpoint message for a non-UDP transport profile.");
         }
 
         /// <summary>
@@ -481,7 +481,7 @@ namespace Opc.Ua.PubSub.Transport
         /// </summary>
         private void Initialize()
         {
-            NetworkAddressUrlDataType networkAddressUrlState = ExtensionObject.ToEncodeable(PubSubConnectionConfiguration.Address)
+            NetworkAddressUrlDataType? networkAddressUrlState = ExtensionObject.ToEncodeable(PubSubConnectionConfiguration.Address)
                        as NetworkAddressUrlDataType;
             if (networkAddressUrlState == null)
             {
@@ -518,7 +518,7 @@ namespace Opc.Ua.PubSub.Transport
                 if (!ConfigurationVersionUtils.IsUsable(dataSetReader.DataSetMetaData))
                 {
                     // check if it is possible to request the metadata information
-                    if (dataSetReader.DataSetWriterId != 0)
+                    if (dataSetReader.DataSetWriterId != 0 && m_udpDiscoverySubscriber != null)
                     {
                         m_udpDiscoverySubscriber.AddWriterIdForDataSetMetadata(dataSetReader.DataSetWriterId);
                     }
@@ -554,7 +554,7 @@ namespace Opc.Ua.PubSub.Transport
             }
 
             // this is what had been passed into BeginReceive as the second parameter:
-            UdpClient socket = result.AsyncState as UdpClient;
+            UdpClient? socket = result.AsyncState as UdpClient;
 
             if (socket == null)
             {
@@ -562,11 +562,15 @@ namespace Opc.Ua.PubSub.Transport
             }
 
             // points towards whoever had sent the message:
-            IPEndPoint source = new IPEndPoint(0, 0);
+            IPEndPoint? source = new IPEndPoint(0, 0);
             // get the actual message and fill out the source:
             try
             {
                 byte[] message = socket.EndReceive(result, ref source);
+                if (source == null)
+                {
+                    return;
+                }
 
                 if (message != null)
                 {
@@ -604,7 +608,7 @@ namespace Opc.Ua.PubSub.Transport
             }
             catch (Exception ex)
             {
-                Utils.Trace(ex, "OnUadpReceive from {0}", source.Address);
+                Utils.Trace(ex, "OnUadpReceive from {0}", source?.Address);
             }
 
             try
@@ -629,7 +633,7 @@ namespace Opc.Ua.PubSub.Transport
         /// <param name="socket">The socket which should be reinitialized</param>
         private void Renew(UdpClient socket)
         {
-            UdpClient newsocket = null;
+            UdpClient? newsocket = null;
 
             if (socket is UdpClientMulticast mcastSocket)
             {
@@ -642,6 +646,10 @@ namespace Opc.Ua.PubSub.Transport
             else if (socket is UdpClientUnicast ucastSocket)
             {
                 newsocket = new UdpClientUnicast(ucastSocket.Address, ucastSocket.Port);
+            }
+            if (newsocket == null)
+            {
+                return;
             }
             m_subscriberUdpClients.Remove(socket);
             m_subscriberUdpClients.Add(newsocket);
@@ -668,7 +676,7 @@ namespace Opc.Ua.PubSub.Transport
         /// </summary>
         /// <param name="sender"></param>
         /// <param name="e"></param>
-        private void MetaDataReceived(object sender, SubscribedDataEventArgs e)
+        private void MetaDataReceived(object? sender, SubscribedDataEventArgs e)
         {
             if (m_udpDiscoverySubscriber != null && e.NetworkMessage.DataSetWriterId != null)
             {
@@ -682,12 +690,12 @@ namespace Opc.Ua.PubSub.Transport
         /// </summary>
         /// <param name="sender"></param>
         /// <param name="e"></param>
-        private void DataSetWriterConfigurationReceived(object sender, DataSetWriterConfigurationEventArgs e)
+        private void DataSetWriterConfigurationReceived(object? sender, DataSetWriterConfigurationEventArgs e)
         {
             lock (Lock)
             {
                 WriterGroupDataType config = e.DataSetWriterConfiguration;
-                if (e.DataSetWriterConfiguration != null)
+                if (config != null && m_udpDiscoverySubscriber != null)
                 {
                     m_udpDiscoverySubscriber.UpdateDataSetWriterConfiguration(config);
                 }
@@ -699,13 +707,13 @@ namespace Opc.Ua.PubSub.Transport
         /// </summary>
         /// <param name="sender"></param>
         /// <param name="e"></param>
-        private void NetworkMessage_DataSetDecodeErrorOccurred(object sender, DataSetDecodeErrorEventArgs e)
+        private void NetworkMessage_DataSetDecodeErrorOccurred(object? sender, DataSetDecodeErrorEventArgs e)
         {
             if (e.DecodeErrorReason == DataSetDecodeErrorReason.MetadataMajorVersion)
             {
                 // Resend metadata request
                 // check if it is possible to request the metadata information
-                if (e.DataSetReader.DataSetWriterId != 0)
+                if (e.DataSetReader.DataSetWriterId != 0 && m_udpDiscoverySubscriber != null)
                 {
                     m_udpDiscoverySubscriber.AddWriterIdForDataSetMetadata(e.DataSetReader.DataSetWriterId);
                 }

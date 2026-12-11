@@ -1359,7 +1359,9 @@ namespace umatiGateway.Core.Mqtt
             }
             JObject jObject = new JObject();
             Logger.Trace("ExtensionObject Expanded NodeId: {ExtensionObjectTypeId}", extensionObject.TypeId);
-            NodeId etoId = ExpandedNodeId.ToNodeId(extensionObject.TypeId, client.GetNamespaceTable());
+            NodeId? etoId = ExpandedNodeId.ToNodeId(extensionObject.TypeId, client.GetNamespaceTable());
+            if (etoId == null)
+                throw new InvalidOperationException("Cannot resolve ExtensionObject encoding NodeId.");
             Logger.Trace("ExtensionObject NodeId: {ExtensionObjectId}", etoId);
             NodeId? dataType = client.BrowseLocalNodeId(etoId, BrowseDirection.Inverse, (uint)NodeClass.DataType, ReferenceTypeIds.HasEncoding, true);
             if (dataType != null)
@@ -1390,12 +1392,17 @@ namespace umatiGateway.Core.Mqtt
                     ExtensionObject dtd = dtn.DataTypeDefinition;
                     if (gdc != null)
                     {
-                        using BinaryDecoder BinaryDecoder = new BinaryDecoder((byte[])extensionObject.Body, client.CheckSession().MessageContext);
+                        if (extensionObject.Body is not byte[] body)
+                        {
+                            throw new InvalidOperationException("Expected a binary ExtensionObject body for BSD decoding.");
+                        }
+
+                        using BinaryDecoder BinaryDecoder = new BinaryDecoder(body, client.CheckSession().MessageContext);
                         jObject = decode(BinaryDecoder, gdc);
-                        if (BinaryDecoder.Position != ((byte[])extensionObject.Body).Length)
+                        if (BinaryDecoder.Position != body.Length)
                         {
                             Logger.Warn("Incomplete ExtensionObject decoding: TypeId={TypeId}, Structure={Structure}, BytesRead={BytesRead}, ByteLength={ByteLength}",
-                                extensionObject.TypeId, gdc.Name, BinaryDecoder.Position, ((byte[])extensionObject.Body).Length);
+                                extensionObject.TypeId, gdc.Name, BinaryDecoder.Position, body.Length);
                         }
                         return jObject;
                     }
@@ -1433,7 +1440,8 @@ namespace umatiGateway.Core.Mqtt
             }
             if (systemType == null)
                 throw new InvalidOperationException($"No BSD or server structure definition available for {extensionObject.TypeId} (DataType={dataType}).");
-            return StructuredValues.DecodeBinary(extensionObject, systemType, session.MessageContext);
+            return StructuredValues.DecodeBinary(extensionObject, systemType, session.MessageContext
+                ?? throw new InvalidOperationException("OPC UA session has no message context."));
         }
         public GeneratedDataClass? GetGeneratedDataClass(string namespaceurl, string browsename)
         {

@@ -39,17 +39,17 @@ namespace Opc.Ua.PubSub
         /// <summary>
         /// Get the received Publisher identifier.
         /// </summary>
-        public object PublisherId { get; internal set; }
+        public object PublisherId { get; internal set; } = null!;
 
         /// <summary>
         /// Get the source information
         /// </summary>
-        public string Source { get; internal set; }
+        public string Source { get; internal set; } = string.Empty;
 
         /// <summary>
         /// Get the received Publisher Endpoints.
         /// </summary>
-        public EndpointDescription[] PublisherEndpoints { get; internal set; }
+        public EndpointDescription[] PublisherEndpoints { get; internal set; } = Array.Empty<EndpointDescription>();
 
         /// <summary>
         /// Get the status code of the DataSetWriter

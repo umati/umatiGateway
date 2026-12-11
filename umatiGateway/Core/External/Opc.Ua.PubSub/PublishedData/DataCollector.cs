@@ -126,7 +126,7 @@ namespace Opc.Ua.PubSub.PublishedData
         /// <returns></returns>
         public DataSet CollectData(string dataSetName)
         {
-            PublishedDataSetDataType publishedDataSet = GetPublishedDataSet(dataSetName);
+            PublishedDataSetDataType? publishedDataSet = GetPublishedDataSet(dataSetName);
 
             if (publishedDataSet != null)
             {
@@ -152,7 +152,7 @@ namespace Opc.Ua.PubSub.PublishedData
                                 dataSet.Fields[i].FieldMetaData = publishedDataSet.DataSetMetaData.Fields[i];
 
                                 // retrieve value from DataStore 
-                                DataValue dataValue = null;
+                                DataValue? dataValue = null;
 
                                 if (publishedVariable.PublishedVariable != null)
                                 {
@@ -165,10 +165,10 @@ namespace Opc.Ua.PubSub.PublishedData
                                     /*If an entry of the PublishedData references one of the ExtensionFields, the substituteValue shall contain the 
                                     * QualifiedName of the ExtensionFields entry. 
                                     * All other fields of this PublishedVariableDataType array element shall be null*/
-                                    QualifiedName extensionFieldName = publishedVariable.SubstituteValue.Value as QualifiedName;
+                                    QualifiedName? extensionFieldName = publishedVariable.SubstituteValue.Value as QualifiedName;
                                     if (extensionFieldName != null)
                                     {
-                                        KeyValuePair extensionField = publishedDataSet.ExtensionFields.Find(x => x.Key == extensionFieldName);
+                                        KeyValuePair? extensionField = publishedDataSet.ExtensionFields.Find(x => x.Key == extensionFieldName);
                                         if (extensionField != null)
                                         {
                                             dataValue = new DataValue(extensionField.Value);
@@ -181,7 +181,7 @@ namespace Opc.Ua.PubSub.PublishedData
                                 }
                                 else
                                 {
-                                    dataValue = Utils.Clone(dataValue) as DataValue;
+                                    dataValue = Utils.Clone(dataValue) as DataValue ?? dataValue;
 
                                     //check StatusCode and return SubstituteValue if possible
                                     if (dataValue.StatusCode == StatusCodes.Bad && publishedVariable.SubstituteValue != Variant.Null)
@@ -222,7 +222,7 @@ namespace Opc.Ua.PubSub.PublishedData
                                         }
                                         else if (field.FieldMetaData.ValueRank == ValueRanks.OneDimension)
                                         {
-                                            string[] valueArray = variant.Value as string[];
+                                            string[]? valueArray = variant.Value as string[];
                                             if (valueArray != null)
                                             {
                                                 for (int idx = 0; idx < valueArray.Length; idx++)
@@ -249,7 +249,7 @@ namespace Opc.Ua.PubSub.PublishedData
                                         }
                                         else if (field.FieldMetaData.ValueRank == ValueRanks.OneDimension)
                                         {
-                                            byte[][] valueArray = variant.Value as byte[][];
+                                            byte[][]? valueArray = variant.Value as byte[][];
                                             if (valueArray != null)
                                             {
                                                 for (int idx = 0; idx < valueArray.Length; idx++)
@@ -283,7 +283,7 @@ namespace Opc.Ua.PubSub.PublishedData
                     }
                 }
             }
-            return null;
+            return null!;
         }
 
         /// <summary>
@@ -291,14 +291,14 @@ namespace Opc.Ua.PubSub.PublishedData
         /// </summary>
         /// <param name="dataSetName"></param>
         /// <returns></returns>
-        public PublishedDataSetDataType GetPublishedDataSet(string dataSetName)
+        public PublishedDataSetDataType? GetPublishedDataSet(string dataSetName)
         {
             if (dataSetName == null)
             {
                 throw new ArgumentException(nameof(dataSetName));
             }
 
-            if (m_publishedDataSetsByName.TryGetValue(dataSetName, out PublishedDataSetDataType value))
+            if (m_publishedDataSetsByName.TryGetValue(dataSetName, out PublishedDataSetDataType? value))
             {
                 return value;
             }

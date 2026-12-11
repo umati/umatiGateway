@@ -39,26 +39,26 @@ namespace Opc.Ua.PubSub
         /// <summary>
         /// Get the ids of the DataSetWriters
         /// </summary>
-        public ushort[] DataSetWriterIds { get; internal set; }
+        public ushort[] DataSetWriterIds { get; internal set; } = Array.Empty<ushort>();
 
         /// <summary>
         /// Get the received configuration.
         /// </summary>
-        public WriterGroupDataType DataSetWriterConfiguration { get; internal set; }
+        public WriterGroupDataType DataSetWriterConfiguration { get; internal set; } = null!;
 
         /// <summary>
         /// Get the source information
         /// </summary>
-        public string Source { get; internal set; }
+        public string Source { get; internal set; } = string.Empty;
 
         /// <summary>
         /// Get the publisher Id
         /// </summary>
-        public object PublisherId { get; internal set; }
+        public object PublisherId { get; internal set; } = null!;
 
         /// <summary>
         /// Get the statuses code of the DataSetWriter
         /// </summary>
-        public StatusCode[] StatusCodes { get; internal set; }
+        public StatusCode[] StatusCodes { get; internal set; } = Array.Empty<StatusCode>();
     }
 }

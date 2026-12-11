@@ -130,7 +130,7 @@ namespace Opc.Ua.PubSub.Transport
             ushort[] dataSetWriterIds = m_udpConnection.PubSubConnectionConfiguration.ReaderGroups?
                 .SelectMany(group => group.DataSetReaders)?
                 .Select(group => group.DataSetWriterId)?
-                .ToArray();
+                .ToArray() ?? Array.Empty<ushort>();
 
             UadpNetworkMessage discoveryRequestDataSetWriterConfiguration = new UadpNetworkMessage(UADPNetworkMessageDiscoveryType.DataSetWriterConfiguration)
             {
@@ -164,12 +164,16 @@ namespace Opc.Ua.PubSub.Transport
         /// <param name="writerConfig">the configuration</param>
         public void UpdateDataSetWriterConfiguration(WriterGroupDataType writerConfig)
         {
-            WriterGroupDataType writerGroup = m_udpConnection.PubSubConnectionConfiguration.WriterGroups?
+            var writerGroups = m_udpConnection.PubSubConnectionConfiguration.WriterGroups;
+            WriterGroupDataType? writerGroup = writerGroups?
                 .Find(x => x.WriterGroupId == writerConfig.WriterGroupId);
-            if (writerGroup != null)
+            if (writerGroups != null && writerGroup != null)
             {
-                int index = m_udpConnection.PubSubConnectionConfiguration.WriterGroups.IndexOf(writerGroup);
-                m_udpConnection.PubSubConnectionConfiguration.WriterGroups[index] = writerConfig;
+                int index = writerGroups.IndexOf(writerGroup);
+                if (index >= 0)
+                {
+                    writerGroups[index] = writerConfig;
+                }
             }
         }
 
@@ -209,7 +213,7 @@ namespace Opc.Ua.PubSub.Transport
         /// </summary>
         public void SendDiscoveryRequestDataSetMetaData()
         {
-            UInt16[] dataSetWriterIds = null;
+            UInt16[] dataSetWriterIds;
             lock (m_lock)
             {
                 dataSetWriterIds = m_metadataWriterIdsToSend.ToArray();
