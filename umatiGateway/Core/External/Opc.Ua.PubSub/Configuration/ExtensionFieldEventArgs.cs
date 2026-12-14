@@ -48,6 +48,6 @@ namespace Opc.Ua.PubSub.Configuration
         /// <summary>
         /// Get/Set the ExtensionField
         /// </summary>
-        public KeyValuePair ExtensionField { get; set; }
+        public KeyValuePair ExtensionField { get; set; } = null!;
     }
 }

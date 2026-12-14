@@ -1,0 +1,17 @@
+<Project>
+  <!--
+    Opt-in feasibility experiment for the official OPC UA PubSub package.
+    Run from the repository root with: dotnet build -p:UseNuGetPubSub=true
+    Normal builds continue to compile the locally adapted PubSub implementation.
+  -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'umatiGateway'">
+    <UseNuGetPubSub Condition="'$(UseNuGetPubSub)' == ''">false</UseNuGetPubSub>
+    <DefineConstants Condition="'$(UseNuGetPubSub)' == 'true'">$(DefineConstants);NUGET_PUBSUB</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'umatiGateway' and '$(UseNuGetPubSub)' == 'true'">
+    <PackageReference Include="OPCFoundation.NetStandard.Opc.Ua.PubSub" Version="1.5.378.196" />
+    <!-- Do not compile the adapted upstream classes alongside the package. -->
+    <Compile Remove="Core/External/Opc.Ua.PubSub/**/*.cs" />
+  </ItemGroup>
+</Project>

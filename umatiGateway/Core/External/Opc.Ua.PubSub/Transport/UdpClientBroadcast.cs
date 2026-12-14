@@ -56,7 +56,7 @@ namespace Opc.Ua.PubSub.Transport
 
             CustomizeSocketToBroadcastThroughIf();
 
-            IPEndPoint boundEndpoint = null;
+            IPEndPoint boundEndpoint;
             if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux) || pubSubContext == UsedInContext.Publisher)
             {
                 //Running on Windows or Publisher on Windows/Linux

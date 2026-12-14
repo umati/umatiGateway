@@ -46,7 +46,7 @@ namespace Opc.Ua.PubSub
         /// <summary>
         /// The Default event for an error encountered during decoding the dataset messages
         /// </summary>
-        public event EventHandler<DataSetDecodeErrorEventArgs> DataSetDecodeErrorOccurred;
+        public event EventHandler<DataSetDecodeErrorEventArgs>? DataSetDecodeErrorOccurred;
 
         #endregion
 
@@ -54,7 +54,7 @@ namespace Opc.Ua.PubSub
         /// <summary>
         /// The DataSetMetaData
         /// </summary>
-        protected DataSetMetaDataType m_metadata;
+        protected DataSetMetaDataType? m_metadata;
 
         /// <summary>
         /// List of DataSet messages
@@ -68,7 +68,7 @@ namespace Opc.Ua.PubSub
         /// </summary>
         /// <param name="writerGroupConfiguration">The <see cref="WriterGroupDataType"/> configuration object that produced this message.</param>
         /// <param name="uaDataSetMessages">The containing data set messages.</param>
-        protected UaNetworkMessage(WriterGroupDataType writerGroupConfiguration, List<UaDataSetMessage> uaDataSetMessages)
+        protected UaNetworkMessage(WriterGroupDataType? writerGroupConfiguration, List<UaDataSetMessage> uaDataSetMessages)
         {
             WriterGroupConfiguration = writerGroupConfiguration;
             m_uaDataSetMessages = uaDataSetMessages;
@@ -78,7 +78,7 @@ namespace Opc.Ua.PubSub
         /// <summary>
         /// Create instance of <see cref="UaNetworkMessage"/>.
         /// </summary>
-        protected UaNetworkMessage(WriterGroupDataType writerGroupConfiguration, DataSetMetaDataType metadata)
+        protected UaNetworkMessage(WriterGroupDataType? writerGroupConfiguration, DataSetMetaDataType metadata)
         {
             WriterGroupConfiguration = writerGroupConfiguration;
             m_uaDataSetMessages = new List<UaDataSetMessage>();
@@ -132,7 +132,7 @@ namespace Opc.Ua.PubSub
         /// <summary>
         /// DataSetMetaData messages
         /// </summary>
-        public DataSetMetaDataType DataSetMetaData
+        public DataSetMetaDataType? DataSetMetaData
         {
             get
             {
@@ -151,7 +151,7 @@ namespace Opc.Ua.PubSub
         /// <summary>
         /// Get the writer group configuration for this network message
         /// </summary>
-        internal WriterGroupDataType WriterGroupConfiguration { get; set; }
+        internal WriterGroupDataType? WriterGroupConfiguration { get; set; }
         #endregion
 
         #region Public Methods

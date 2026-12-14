@@ -9,7 +9,9 @@ using System;
 using System.Collections;
 using System.Collections.Concurrent;
 using umatiGateway.Core.Configuration;
+#if !NUGET_PUBSUB
 using umatiGateway.Core.External.Opc.Ua.PubSub.Encoding;
+#endif
 using umatiGateway.Core.Mqtt;
 using umatiGateway.Core.OPC;
 
@@ -64,6 +66,16 @@ namespace umatiGateway.Core.PubSub
             this.metaTopicReplacements.Clear();
             this.topicReplacements.Clear();
             JsonEncoding jsonEncoding = this.app.ActiveConfiguration.PubSubProviderConfig.JsonEncoding;
+#if NUGET_PUBSUB
+            // The packaged PubSub implementation does not expose the local
+            // JsonEncodingConfiguration switch. Do not silently substitute
+            // another wire format for a customized encoding mode.
+            if (jsonEncoding != JsonEncoding.LEGACY)
+            {
+                throw new NotSupportedException(
+                    $"JSON encoding '{jsonEncoding}' is not supported by the NuGet PubSub feasibility build.");
+            }
+#else
             switch (jsonEncoding)
             {
                 case JsonEncoding.REVERSIBLE:
@@ -88,6 +100,7 @@ namespace umatiGateway.Core.PubSub
                     JsonEncodingConfiguration.jsonEncodingType = JsonEncodingType.Compact;
                     break;
             }
+#endif
             Session session = this.client.CheckSession();
             session.FetchTypeTree(DataTypeIds.BaseDataType);
             session.FetchTypeTree(ObjectTypeIds.BaseObjectType);
@@ -975,7 +988,14 @@ namespace umatiGateway.Core.PubSub
         }
         private void CreateApp()
         {
+#if NUGET_PUBSUB
+            pubSubApp = UaPubSubApplication.Create(
+                PubSubConfigurationDataType,
+                pubSubDataStore,
+                NuGetPubSubTelemetryContext.Instance);
+#else
             pubSubApp = UaPubSubApplication.Create(PubSubConfigurationDataType, pubSubDataStore);
+#endif
             pubSubApp.Start();
         }
 

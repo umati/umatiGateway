@@ -63,77 +63,77 @@ namespace Opc.Ua.PubSub.Configuration
         /// <summary>
         /// Event that is triggered when a published data set is added to the configurator
         /// </summary>
-        public event EventHandler<PublishedDataSetEventArgs> PublishedDataSetAdded;
+        public event EventHandler<PublishedDataSetEventArgs>? PublishedDataSetAdded;
 
         /// <summary>
         /// Event that is triggered when a published data set is removed from the configurator
         /// </summary>
-        public event EventHandler<PublishedDataSetEventArgs> PublishedDataSetRemoved;
+        public event EventHandler<PublishedDataSetEventArgs>? PublishedDataSetRemoved;
 
         /// <summary>
         /// Event that is triggered when an extension field is added to a published data set
         /// </summary>
-        public event EventHandler<ExtensionFieldEventArgs> ExtensionFieldAdded;
+        public event EventHandler<ExtensionFieldEventArgs>? ExtensionFieldAdded;
 
         /// <summary>
         /// Event that is triggered when an extension field is removed from a published data set
         /// </summary>
-        public event EventHandler<ExtensionFieldEventArgs> ExtensionFieldRemoved;
+        public event EventHandler<ExtensionFieldEventArgs>? ExtensionFieldRemoved;
 
         /// <summary>
         /// Event that is triggered when a connection is added to the configurator
         /// </summary>
-        public event EventHandler<ConnectionEventArgs> ConnectionAdded;
+        public event EventHandler<ConnectionEventArgs>? ConnectionAdded;
 
         /// <summary>
         /// Event that is triggered when a connection is removed from the configurator
         /// </summary>
-        public event EventHandler<ConnectionEventArgs> ConnectionRemoved;
+        public event EventHandler<ConnectionEventArgs>? ConnectionRemoved;
 
         /// <summary>
         /// Event that is triggered when a WriterGroup is added to a connection
         /// </summary>
-        public event EventHandler<WriterGroupEventArgs> WriterGroupAdded;
+        public event EventHandler<WriterGroupEventArgs>? WriterGroupAdded;
 
         /// <summary>
         /// Event that is triggered when a WriterGroup is removed from a connection
         /// </summary>
-        public event EventHandler<WriterGroupEventArgs> WriterGroupRemoved;
+        public event EventHandler<WriterGroupEventArgs>? WriterGroupRemoved;
 
         /// <summary>
         /// Event that is triggered when a ReaderGroup is added to a connection
         /// </summary>
-        public event EventHandler<ReaderGroupEventArgs> ReaderGroupAdded;
+        public event EventHandler<ReaderGroupEventArgs>? ReaderGroupAdded;
 
         /// <summary>
         /// Event that is triggered when a ReaderGroup is removed from a connection
         /// </summary>
-        public event EventHandler<ReaderGroupEventArgs> ReaderGroupRemoved;
+        public event EventHandler<ReaderGroupEventArgs>? ReaderGroupRemoved;
 
         /// <summary>
         /// Event that is triggered when a DataSetWriter is added to a WriterGroup
         /// </summary>
-        public event EventHandler<DataSetWriterEventArgs> DataSetWriterAdded;
+        public event EventHandler<DataSetWriterEventArgs>? DataSetWriterAdded;
 
         /// <summary>
         /// Event that is triggered when a DataSetWriter is removed from a WriterGroup
         /// </summary>
-        public event EventHandler<DataSetWriterEventArgs> DataSetWriterRemoved;
+        public event EventHandler<DataSetWriterEventArgs>? DataSetWriterRemoved;
 
         /// <summary>
         /// Event that is triggered when a DataSetreader is added to a ReaderGroup
         /// </summary>
-        public event EventHandler<DataSetReaderEventArgs> DataSetReaderAdded;
+        public event EventHandler<DataSetReaderEventArgs>? DataSetReaderAdded;
 
         /// <summary>
         /// Event that is triggered when a DataSetreader is removed from a ReaderGroup
         /// </summary>
-        public event EventHandler<DataSetReaderEventArgs> DataSetReaderRemoved;
+        public event EventHandler<DataSetReaderEventArgs>? DataSetReaderRemoved;
 
         /// <summary>
         /// Event raised when the state of a configuration object is changed
         /// </summary>
-        public event EventHandler<PubSubStateChangedEventArgs> PubSubStateChanged;
+        public event EventHandler<PubSubStateChangedEventArgs>? PubSubStateChanged;
 
         #endregion
 
@@ -175,7 +175,7 @@ namespace Opc.Ua.PubSub.Configuration
         /// <param name="name">Name of the object to be found.
         /// Returns null if name was not found.</param>
         /// <returns></returns>
-        public PublishedDataSetDataType FindPublishedDataSetByName(string name)
+        public PublishedDataSetDataType? FindPublishedDataSetByName(string name)
         {
             foreach (PublishedDataSetDataType publishedDataSet in m_pubSubConfiguration.PublishedDataSets)
             {
@@ -194,9 +194,9 @@ namespace Opc.Ua.PubSub.Configuration
         /// <param name="id">Id of the object to be found.
         /// Returns null if id was not found.</param>
         /// <returns></returns>
-        public object FindObjectById(uint id)
+        public object? FindObjectById(uint id)
         {
-            if (m_idsToObjects.TryGetValue(id, out object objectById))
+            if (m_idsToObjects.TryGetValue(id, out object? objectById))
             {
                 return objectById;
             }
@@ -208,9 +208,9 @@ namespace Opc.Ua.PubSub.Configuration
         /// </summary>
         /// <param name="configurationObject">The object whose id is searched.</param>
         /// <returns>Returns <see cref="UaPubSubConfigurator.InvalidId"/> if object was not found.</returns>
-        public uint FindIdForObject(object configurationObject)
+        public uint FindIdForObject(object? configurationObject)
         {
-            if (m_objectsToIds.TryGetValue(configurationObject, out uint id))
+            if (configurationObject != null && m_objectsToIds.TryGetValue(configurationObject, out uint id))
             {
                 return id;
             }
@@ -222,7 +222,7 @@ namespace Opc.Ua.PubSub.Configuration
         /// </summary>
         /// <param name="configurationObject">The object whose <see cref="PubSubState"/> is searched.</param>
         /// <returns>Returns <see cref="PubSubState"/> if the object.</returns>
-        public PubSubState FindStateForObject(object configurationObject)
+        public PubSubState FindStateForObject(object? configurationObject)
         {
             uint id = FindIdForObject(configurationObject);
             if (m_idsToPubSubState.TryGetValue(id, out PubSubState pubSubState))
@@ -250,7 +250,7 @@ namespace Opc.Ua.PubSub.Configuration
         /// </summary>
         /// <param name="configurationObject"></param>
         /// <returns></returns>
-        public object FindParentForObject(object configurationObject)
+        public object? FindParentForObject(object configurationObject)
         {
             uint id = FindIdForObject(configurationObject);
             if (id != InvalidId && m_idsToParentId.TryGetValue(id, out uint parentId))
@@ -776,7 +776,7 @@ namespace Opc.Ua.PubSub.Configuration
             {
                 throw new ArgumentException("This WriterGroupDataType instance is already added to the configuration.");
             }
-            if (!m_idsToObjects.TryGetValue(parentConnectionId, out object value))
+            if (!m_idsToObjects.TryGetValue(parentConnectionId, out object? value))
             {
                 throw new ArgumentException(Utils.Format("There is no connection with configurationId = {0} in current configuration.", parentConnectionId));
             }
@@ -891,7 +891,7 @@ namespace Opc.Ua.PubSub.Configuration
                             RemoveDataSetWriter(dataSetWriter);
                         }
                         // find parent connection
-                        PubSubConnectionDataType parentConnection = FindParentForObject(writerGroupDataType) as PubSubConnectionDataType;
+                        PubSubConnectionDataType? parentConnection = FindParentForObject(writerGroupDataType) as PubSubConnectionDataType;
                         uint parentConnectionId = FindIdForObject(parentConnection);
                         if (parentConnection != null && parentConnectionId != InvalidId)
                         {
@@ -943,7 +943,7 @@ namespace Opc.Ua.PubSub.Configuration
             {
                 throw new ArgumentException("This DataSetWriterDataType instance is already added to the configuration.");
             }
-            if (!m_idsToObjects.TryGetValue(parentWriterGroupId, out object value))
+            if (!m_idsToObjects.TryGetValue(parentWriterGroupId, out object? value))
             {
                 throw new ArgumentException(Utils.Format("There is no WriterGroup with configurationId = {0} in current configuration.", parentWriterGroupId));
             }
@@ -1038,7 +1038,7 @@ namespace Opc.Ua.PubSub.Configuration
                     if (dataSetWriterDataType != null && dataSetWriterId != InvalidId)
                     {
                         // find parent writerGroup
-                        WriterGroupDataType parentWriterGroup = FindParentForObject(dataSetWriterDataType) as WriterGroupDataType;
+                        WriterGroupDataType? parentWriterGroup = FindParentForObject(dataSetWriterDataType) as WriterGroupDataType;
                         uint parentWriterGroupId = FindIdForObject(parentWriterGroup);
                         if (parentWriterGroup != null && parentWriterGroupId != InvalidId)
                         {
@@ -1089,7 +1089,7 @@ namespace Opc.Ua.PubSub.Configuration
             {
                 throw new ArgumentException("This ReaderGroupDataType instance is already added to the configuration.");
             }
-            if (!m_idsToObjects.TryGetValue(parentConnectionId, out object value))
+            if (!m_idsToObjects.TryGetValue(parentConnectionId, out object? value))
             {
                 throw new ArgumentException(Utils.Format("There is no connection with configurationId = {0} in current configuration.", parentConnectionId));
             }
@@ -1205,7 +1205,7 @@ namespace Opc.Ua.PubSub.Configuration
                             RemoveDataSetReader(dataSetReader);
                         }
                         // find parent connection
-                        PubSubConnectionDataType parentConnection = FindParentForObject(readerGroupDataType) as PubSubConnectionDataType;
+                        PubSubConnectionDataType? parentConnection = FindParentForObject(readerGroupDataType) as PubSubConnectionDataType;
                         uint parentConnectionId = FindIdForObject(parentConnection);
                         if (parentConnection != null && parentConnectionId != InvalidId)
                         {
@@ -1257,7 +1257,7 @@ namespace Opc.Ua.PubSub.Configuration
             {
                 throw new ArgumentException("This DataSetReaderDataType instance is already added to the configuration.");
             }
-            if (!m_idsToObjects.TryGetValue(parentReaderGroupId, out object value))
+            if (!m_idsToObjects.TryGetValue(parentReaderGroupId, out object? value))
             {
                 throw new ArgumentException(Utils.Format("There is no ReaderGroup with configurationId = {0} in current configuration.", parentReaderGroupId));
             }
@@ -1352,7 +1352,7 @@ namespace Opc.Ua.PubSub.Configuration
                     if (dataSetReaderDataType != null && dataSetReaderId != InvalidId)
                     {
                         // find parent readerGroup
-                        ReaderGroupDataType parentWriterGroup = FindParentForObject(dataSetReaderDataType) as ReaderGroupDataType;
+                        ReaderGroupDataType? parentWriterGroup = FindParentForObject(dataSetReaderDataType) as ReaderGroupDataType;
                         uint parenReaderGroupId = FindIdForObject(parentWriterGroup);
                         if (parentWriterGroup != null && parenReaderGroupId != InvalidId)
                         {
@@ -1394,7 +1394,10 @@ namespace Opc.Ua.PubSub.Configuration
         /// <returns></returns>
         public StatusCode Enable(uint configurationId)
         {
-            return Enable(FindObjectById(configurationId));
+            object? configurationObject = FindObjectById(configurationId);
+            return configurationObject is null
+                ? StatusCodes.BadInvalidArgument
+                : Enable(configurationObject);
         }
 
         /// <summary>
@@ -1446,7 +1449,10 @@ namespace Opc.Ua.PubSub.Configuration
         /// <returns></returns>
         public StatusCode Disable(uint configurationId)
         {
-            return Disable(FindObjectById(configurationId));
+            object? configurationObject = FindObjectById(configurationId);
+            return configurationObject is null
+                ? StatusCodes.BadInvalidArgument
+                : Disable(configurationObject);
         }
 
         /// <summary>
@@ -1545,10 +1551,12 @@ namespace Opc.Ua.PubSub.Configuration
                     if (childState == PubSubState.Paused)
                     {
                         // become Operational if Parent changed to Operational
-                        object childObject = FindObjectById(childId);
-                        SetStateForObject(childObject, PubSubState.Operational);
-
-                        UpdateChildrenState(childObject);
+                        object? childObject = FindObjectById(childId);
+                        if (childObject != null)
+                        {
+                            SetStateForObject(childObject, PubSubState.Operational);
+                            UpdateChildrenState(childObject);
+                        }
                     }
                 }
             }
@@ -1561,10 +1569,12 @@ namespace Opc.Ua.PubSub.Configuration
                     if (childState == PubSubState.Operational || childState == PubSubState.Error)
                     {
                         // become Operational if Parent changed to Operational
-                        object childObject = FindObjectById(childId);
-                        SetStateForObject(childObject, PubSubState.Paused);
-
-                        UpdateChildrenState(childObject);
+                        object? childObject = FindObjectById(childId);
+                        if (childObject != null)
+                        {
+                            SetStateForObject(childObject, PubSubState.Paused);
+                            UpdateChildrenState(childObject);
+                        }
                     }
                 }
             }
@@ -1623,7 +1633,7 @@ namespace Opc.Ua.PubSub.Configuration
             {
                 configurationObjectEnabled = ((WriterGroupDataType)configurationObject).Enabled;
                 //find parent connection
-                object parentConnection = FindParentForObject(configurationObject);
+                object? parentConnection = FindParentForObject(configurationObject);
                 //find parent state 
                 parentPubSubState = FindStateForObject(parentConnection);
             }
@@ -1631,7 +1641,7 @@ namespace Opc.Ua.PubSub.Configuration
             {
                 configurationObjectEnabled = ((DataSetWriterDataType)configurationObject).Enabled;
                 //find parent 
-                object parentWriterGroup = FindParentForObject(configurationObject);
+                object? parentWriterGroup = FindParentForObject(configurationObject);
                 //find parent state 
                 parentPubSubState = FindStateForObject(parentWriterGroup);
             }
@@ -1639,7 +1649,7 @@ namespace Opc.Ua.PubSub.Configuration
             {
                 configurationObjectEnabled = ((ReaderGroupDataType)configurationObject).Enabled;
                 //find parent connection
-                object parentConnection = FindParentForObject(configurationObject);
+                object? parentConnection = FindParentForObject(configurationObject);
                 //find parent state 
                 parentPubSubState = FindStateForObject(parentConnection);
             }
@@ -1647,7 +1657,7 @@ namespace Opc.Ua.PubSub.Configuration
             {
                 configurationObjectEnabled = ((DataSetReaderDataType)configurationObject).Enabled;
                 //find parent 
-                object parentReaderGroup = FindParentForObject(configurationObject);
+                object? parentReaderGroup = FindParentForObject(configurationObject);
                 //find parent state 
                 parentPubSubState = FindStateForObject(parentReaderGroup);
             }

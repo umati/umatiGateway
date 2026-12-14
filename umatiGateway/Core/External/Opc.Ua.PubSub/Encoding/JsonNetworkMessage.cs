@@ -62,7 +62,7 @@ namespace Opc.Ua.PubSub.Encoding
         /// </summary>
         /// <param name="writerGroupConfiguration">The <see cref="WriterGroupDataType"/> configuration object that produced this message.</param>
         /// <param name="jsonDataSetMessages"><see cref="JsonDataSetMessage"/> list as input</param>
-        public JsonNetworkMessage(WriterGroupDataType writerGroupConfiguration, List<JsonDataSetMessage> jsonDataSetMessages)
+        public JsonNetworkMessage(WriterGroupDataType? writerGroupConfiguration, List<JsonDataSetMessage> jsonDataSetMessages)
             : base(writerGroupConfiguration, jsonDataSetMessages?.ConvertAll<UaDataSetMessage>(x => (UaDataSetMessage)x) ?? new List<UaDataSetMessage>())
         {
             MessageId = Guid.NewGuid().ToString();
@@ -141,7 +141,7 @@ namespace Opc.Ua.PubSub.Encoding
         /// <summary>
         /// Get and Set PublisherId
         /// </summary>
-        public string PublisherId { get; set; }
+        public string? PublisherId { get; set; }
 
         /// <summary>
         /// Get and Set DataSetClassId
@@ -151,7 +151,7 @@ namespace Opc.Ua.PubSub.Encoding
         /// <summary>
         /// Get and Set ReplyTo
         /// </summary>
-        public string ReplyTo { get; set; }
+        public string? ReplyTo { get; set; }
 
         #endregion
 
@@ -318,7 +318,7 @@ namespace Opc.Ua.PubSub.Encoding
                 {
                     if (HasSingleDataSetMessage)
                     {
-                        JsonDataSetMessage jsonDataSetMessage = DataSetMessages[0] as JsonDataSetMessage;
+                        JsonDataSetMessage? jsonDataSetMessage = DataSetMessages[0] as JsonDataSetMessage;
 
                         if (jsonDataSetMessage?.DataSet?.DataSetMetaData?.DataSetClassId != null)
                         {
@@ -393,16 +393,16 @@ namespace Opc.Ua.PubSub.Encoding
         /// <param name="jsonDecoder"></param>
         private void DecodeNetworkMessageHeader(IJsonDecoder jsonDecoder)
         {
-            object token = null;
+            object token = null!;
             if (jsonDecoder.ReadField(nameof(MessageId), out token))
             {
-                MessageId = jsonDecoder.ReadString(nameof(MessageId));
+                MessageId = jsonDecoder.ReadString(nameof(MessageId)) ?? string.Empty;
                 NetworkMessageContentMask = JsonNetworkMessageContentMask.NetworkMessageHeader;
             }
 
             if (jsonDecoder.ReadField(nameof(MessageType), out token))
             {
-                MessageType = jsonDecoder.ReadString(nameof(MessageType));
+                MessageType = jsonDecoder.ReadString(nameof(MessageType)) ?? string.Empty;
 
                 // detect the json network message type
                 if (MessageType == kDataSetMessageType)
@@ -434,7 +434,7 @@ namespace Opc.Ua.PubSub.Encoding
 
             if (jsonDecoder.ReadField(nameof(DataSetClassId), out token))
             {
-                DataSetClassId = jsonDecoder.ReadString(nameof(DataSetClassId));
+                DataSetClassId = jsonDecoder.ReadString(nameof(DataSetClassId)) ?? string.Empty;
                 NetworkMessageContentMask |= JsonNetworkMessageContentMask.DataSetClassId;
             }
 
@@ -460,7 +460,8 @@ namespace Opc.Ua.PubSub.Encoding
         {
             try
             {
-                m_metadata = jsonDecoder.ReadEncodeable(kFieldMetaData, typeof(DataSetMetaDataType)) as DataSetMetaDataType;
+                m_metadata = jsonDecoder.ReadEncodeable(kFieldMetaData, typeof(DataSetMetaDataType)) as DataSetMetaDataType
+                    ?? throw new InvalidDataException("JSON metadata message contains no valid DataSetMetaDataType.");
             }
             catch (Exception ex)
             {
@@ -491,7 +492,8 @@ namespace Opc.Ua.PubSub.Encoding
                 // handle metadata messages.
                 if (m_jsonNetworkMessageType == JSONNetworkMessageType.DataSetMetaData)
                 {
-                    m_metadata = jsonDecoder.ReadEncodeable(kFieldMetaData, typeof(DataSetMetaDataType)) as DataSetMetaDataType;
+                    m_metadata = jsonDecoder.ReadEncodeable(kFieldMetaData, typeof(DataSetMetaDataType)) as DataSetMetaDataType
+                    ?? throw new InvalidDataException("JSON metadata message contains no valid DataSetMetaDataType.");
                     return;
                 }
 
@@ -524,8 +526,8 @@ namespace Opc.Ua.PubSub.Encoding
                 }
                 dataSetReaders = dataSetReadersFiltered;
 
-                object messagesToken = null;
-                List<object> messagesList = null;
+                object messagesToken = null!;
+                List<object>? messagesList = null;
                 string messagesListName = string.Empty;
                 if (jsonDecoder.ReadField(kFieldMessages, out messagesToken))
                 {

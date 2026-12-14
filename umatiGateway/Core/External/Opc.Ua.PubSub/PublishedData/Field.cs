@@ -39,12 +39,12 @@ namespace Opc.Ua.PubSub.PublishedData
         /// <summary>
         /// Get/Set Value 
         /// </summary>
-        public DataValue Value { get; set; }
+        public DataValue? Value { get; set; }
 
         /// <summary>
         /// Get/Set Target NodeId 
         /// </summary>
-        public NodeId TargetNodeId { get; set; }
+        public NodeId? TargetNodeId { get; set; }
 
         /// <summary>
         /// Get/Set target attribute 
@@ -54,7 +54,7 @@ namespace Opc.Ua.PubSub.PublishedData
         /// <summary>
         /// Get configured <see cref="FieldMetaData"/> object for this <see cref="Field"/> instance.
         /// </summary>
-        public FieldMetaData FieldMetaData { get; internal set; }
+        public FieldMetaData FieldMetaData { get; internal set; } = new FieldMetaData();
 
         #region ICloneable method
         /// <inheritdoc/>
@@ -68,12 +68,12 @@ namespace Opc.Ua.PubSub.PublishedData
         /// </summary>
         public new object MemberwiseClone()
         {
-            Field copy = base.MemberwiseClone() as Field;
+            Field copy = (Field)base.MemberwiseClone();
             if (Value != null)
             {
                 if (copy != null)
                 {
-                    copy.Value = Value.Clone() as DataValue;
+                    copy.Value = (DataValue)Value.Clone();
                 }
             }
 
@@ -81,10 +81,10 @@ namespace Opc.Ua.PubSub.PublishedData
             {
                 if (copy != null)
                 {
-                    copy.FieldMetaData = FieldMetaData.Clone() as FieldMetaData;
+                    copy.FieldMetaData = (FieldMetaData)FieldMetaData.Clone();
                 }
             }
-            return copy;
+            return copy ?? throw new InvalidOperationException("Unable to clone Field.");
         }
         #endregion
     }

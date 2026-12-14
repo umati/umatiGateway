@@ -134,7 +134,7 @@ namespace Opc.Ua.PubSub.Transport
                 DataSetWriter = dataSetWriter;
                 LastSendTime = DateTime.MinValue;
 
-                BrokerDataSetWriterTransportDataType transport =
+                BrokerDataSetWriterTransportDataType? transport =
                     ExtensionObject.ToEncodeable(DataSetWriter.TransportSettings)
                         as BrokerDataSetWriterTransportDataType;
 
@@ -153,7 +153,7 @@ namespace Opc.Ua.PubSub.Transport
             /// <summary>
             /// Holds the last metadata that was sent
             /// </summary>
-            public DataSetMetaDataType LastMetaData { get; set; }
+            public DataSetMetaDataType? LastMetaData { get; set; }
 
             /// <summary>
             /// Holds the Utc DateTime for the last metadata sent

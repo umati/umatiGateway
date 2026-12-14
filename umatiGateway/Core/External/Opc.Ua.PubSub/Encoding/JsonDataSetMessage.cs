@@ -52,9 +52,9 @@ namespace Opc.Ua.PubSub.Encoding
         /// Create new instance of <see cref="JsonDataSetMessage"/> with DataSet parameter
         /// </summary>
         /// <param name="dataSet"></param>
-        public JsonDataSetMessage(DataSet dataSet = null)
+        public JsonDataSetMessage(DataSet? dataSet = null)
         {
-            DataSet = dataSet;
+            DataSet = dataSet!;
         }
         #endregion
 
@@ -109,7 +109,7 @@ namespace Opc.Ua.PubSub.Encoding
         /// </summary>
         /// <param name="jsonEncoder">The <see cref="IJsonEncoder"/> used to encode this object.</param>
         /// <param name="fieldName">The field name to be used to encode this object, by default it is null.</param>
-        public void Encode(IJsonEncoder jsonEncoder, string fieldName = null)
+        public void Encode(IJsonEncoder jsonEncoder, string? fieldName = null)
         {
             jsonEncoder.PushStructure(fieldName);
             if (HasDataSetMessageHeader)
@@ -145,7 +145,12 @@ namespace Opc.Ua.PubSub.Encoding
                     jsonDecoder.PushStructure(kFieldPayload);
                 }
 
-                DecodeErrorReason = ValidateMetadataVersion(dataSetReader?.DataSetMetaData?.ConfigurationVersion);
+                if (dataSetReader.DataSetMetaData?.ConfigurationVersion is not ConfigurationVersionDataType configurationVersion)
+                {
+                    // The reader cannot validate a payload without its metadata version.
+                    return;
+                }
+                DecodeErrorReason = ValidateMetadataVersion(configurationVersion);
                 if (IsMetadataMajorVersionChange)
                 {
                     return;
@@ -195,14 +200,14 @@ namespace Opc.Ua.PubSub.Encoding
                 return;
             }
 
-            object token = null;
+            object token = null!;
             string payloadStructureName = kFieldPayload;
             // try to read "Payload" structure 
             if (!jsonDecoder.ReadField(kFieldPayload, out token))
             {
                 // Decode the Messages element in case there is no "Payload" structure
                 jsonDecoder.ReadField(null, out token);
-                payloadStructureName = null;
+                payloadStructureName = null!;
             }
 
 
@@ -249,13 +254,21 @@ namespace Opc.Ua.PubSub.Encoding
         /// </summary>
         private DataSet DecodePayloadContent(IJsonDecoder jsonDecoder, DataSetReaderDataType dataSetReader)
         {
-            DataSetMetaDataType dataSetMetaData = dataSetReader.DataSetMetaData;
+            DataSetMetaDataType? dataSetMetaData = dataSetReader.DataSetMetaData;
+            if (dataSetMetaData?.Fields == null)
+            {
+                return null!;
+            }
 
             object token;
             List<DataValue> dataValues = new List<DataValue>();
-            for (int index = 0; index < dataSetMetaData?.Fields.Count; index++)
+            for (int index = 0; index < dataSetMetaData.Fields.Count; index++)
             {
-                FieldMetaData fieldMetaData = dataSetMetaData?.Fields[index];
+                FieldMetaData? fieldMetaData = dataSetMetaData.Fields[index];
+                if (fieldMetaData?.Name == null)
+                {
+                    return null!;
+                }
 
                 if (jsonDecoder.ReadField(fieldMetaData.Name, out token))
                 {
@@ -266,7 +279,7 @@ namespace Opc.Ua.PubSub.Encoding
                             dataValues.Add(new DataValue(variantValue));
                             break;
                         case FieldTypeEncodingMask.RawData:
-                            object value = DecodeRawData(jsonDecoder, dataSetMetaData?.Fields[index], dataSetMetaData?.Fields[index].Name);
+                            object value = DecodeRawData(jsonDecoder, fieldMetaData, fieldMetaData.Name);
                             dataValues.Add(new DataValue(new Variant(value)));
                             break;
                         case FieldTypeEncodingMask.DataValue:
@@ -277,13 +290,13 @@ namespace Opc.Ua.PubSub.Encoding
                                 if (wasPush2 && jsonDecoder.ReadField("Value", out token))
                                 {
                                     // the Value was encoded using the non reversible json encoding 
-                                    token = DecodeRawData(jsonDecoder, dataSetMetaData?.Fields[index], "Value");
+                                    token = DecodeRawData(jsonDecoder, fieldMetaData, "Value");
                                     dataValue = new DataValue(new Variant(token));
                                 }
                                 else
                                 {
                                     // handle Good StatusCode that was not encoded
-                                    if (dataSetMetaData?.Fields[index].BuiltInType == (byte)BuiltInType.StatusCode)
+                                    if (fieldMetaData.BuiltInType == (byte)BuiltInType.StatusCode)
                                     {
                                         dataValue = new DataValue(new Variant(new StatusCode(StatusCodes.Good)));
                                     }
@@ -340,7 +353,7 @@ namespace Opc.Ua.PubSub.Encoding
                         case FieldTypeEncodingMask.Variant:
                         case FieldTypeEncodingMask.RawData:
                             // handle StatusCodes.Good which is not encoded and therefore must be created at decode
-                            if (dataSetMetaData?.Fields[index].BuiltInType == (byte)BuiltInType.StatusCode)
+                            if (fieldMetaData.BuiltInType == (byte)BuiltInType.StatusCode)
                             {
                                 dataValues.Add(new DataValue(new Variant(new StatusCode(StatusCodes.Good))));
                             }
@@ -354,9 +367,9 @@ namespace Opc.Ua.PubSub.Encoding
                 }
             }
 
-            if (dataValues.Count != dataSetMetaData?.Fields.Count)
+            if (dataValues.Count != dataSetMetaData.Fields.Count)
             {
-                return null;
+                return null!;
             }
 
             //build the DataSet Fields collection based on the decoded values and the target 
@@ -364,7 +377,7 @@ namespace Opc.Ua.PubSub.Encoding
             for (int i = 0; i < dataValues.Count; i++)
             {
                 Field dataField = new Field();
-                dataField.FieldMetaData = dataSetMetaData?.Fields[i];
+                dataField.FieldMetaData = dataSetMetaData.Fields[i];
                 dataField.Value = dataValues[i];
 
                 if (ExtensionObject.ToEncodeable(dataSetReader.SubscribedDataSet) is TargetVariablesDataType targetVariablesData && targetVariablesData.TargetVariables != null
@@ -378,7 +391,7 @@ namespace Opc.Ua.PubSub.Encoding
             }
 
             // build the dataset object
-            DataSet dataSet = new DataSet(dataSetMetaData?.Name);
+            DataSet dataSet = new DataSet(dataSetMetaData.Name ?? string.Empty);
             dataSet.DataSetMetaData = dataSetMetaData;
             dataSet.Fields = dataFields.ToArray();
             dataSet.DataSetWriterId = DataSetWriterId;
@@ -424,6 +437,7 @@ namespace Opc.Ua.PubSub.Encoding
         /// </summary>
         internal void EncodePayload(IJsonEncoder jsonEncoder, bool pushStructure = true)
         {
+            DataSet dataSet = DataSet ?? throw new InvalidOperationException("Cannot encode a JSON message without a DataSet.");
             bool forceNamespaceUri = jsonEncoder.ForceNamespaceUri;
 
             if (pushStructure)
@@ -431,7 +445,7 @@ namespace Opc.Ua.PubSub.Encoding
                 jsonEncoder.PushStructure(kFieldPayload);
             }
 
-            foreach (var field in DataSet.Fields)
+            foreach (var field in dataSet.Fields)
             {
                 if (field != null)
                 {
@@ -454,7 +468,8 @@ namespace Opc.Ua.PubSub.Encoding
         {
             string fieldName = field.FieldMetaData.Name;
 
-            Variant valueToEncode = field.Value.WrappedValue;
+            DataValue fieldValue = field.Value ?? throw new InvalidOperationException("Cannot encode a field without a value.");
+            Variant valueToEncode = fieldValue.WrappedValue;
             valueToEncode = NormalizeVariantForJsonEncoding(valueToEncode);
 
             // The StatusCode.Good value is not encoded correctly then it shall be committed
@@ -644,7 +659,7 @@ namespace Opc.Ua.PubSub.Encoding
                     continue;
                 }
 
-                object propertyValue;
+                object? propertyValue;
                 try
                 {
                     propertyValue = property.GetValue(encodeable);
@@ -708,7 +723,7 @@ namespace Opc.Ua.PubSub.Encoding
                     return (StatusCodes.BadDecodingError);
                 }
             }
-            return null;
+            return null!;
         }
 
         /// <summary>
@@ -716,7 +731,7 @@ namespace Opc.Ua.PubSub.Encoding
         /// </summary>
         private void DecodeDataSetMessageHeader(IJsonDecoder jsonDecoder)
         {
-            object token = null;
+            object token = null!;
             if ((DataSetMessageContentMask & JsonDataSetMessageContentMask.DataSetWriterId) != 0)
             {
                 if (jsonDecoder.ReadField(nameof(DataSetWriterId), out token))
@@ -737,7 +752,12 @@ namespace Opc.Ua.PubSub.Encoding
             {
                 if (jsonDecoder.ReadField(nameof(MetaDataVersion), out token))
                 {
-                    MetaDataVersion = jsonDecoder.ReadEncodeable(nameof(MetaDataVersion), typeof(ConfigurationVersionDataType)) as ConfigurationVersionDataType;
+                    MetaDataVersion = jsonDecoder.ReadEncodeable(
+                        nameof(MetaDataVersion),
+                        typeof(ConfigurationVersionDataType))
+                        as ConfigurationVersionDataType
+                        ?? throw new InvalidOperationException(
+                            "Failed to decode MetaDataVersion.");
                 }
             }
 
@@ -826,7 +846,7 @@ namespace Opc.Ua.PubSub.Encoding
                 Utils.Trace(ex, "JsonDataSetMessage - Error decoding field {0}", fieldName);
             }
 
-            return null;
+            return null!;
         }
         #endregion
     }

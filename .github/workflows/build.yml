@@ -161,6 +161,8 @@ jobs:
           context: ./umatiGateway
           file: "./umatiGateway/umatiGateway/Dockerfile"
           platforms: linux/amd64,linux/arm64
+          build-args: |
+            USE_NUGET_PUBSUB=true
           push: true
           tags: localhost:5000/umati/umatigateway:${{ steps.meta.outputs.version }}
           labels: ${{ steps.meta.outputs.labels }}
@@ -174,8 +176,9 @@ jobs:
           docker compose up -d
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+          trap 'docker compose logs --no-color; docker compose down -v' EXIT
           ./waitForContainer.sh
-          python -m unittest discover test_mqtt_sampleserver
+          TEST_NUGET_PUBSUB=1 python -m unittest discover test_mqtt_sampleserver
 
   release:
     permissions:

@@ -52,9 +52,9 @@ namespace Opc.Ua.PubSub.Transport
         /// </summary>
         /// <param name="url"></param>
         /// <returns>A new instance of <see cref="IPEndPoint"/> or null if invalid URL.</returns>
-        internal static IPEndPoint GetEndPoint(string url)
+        internal static IPEndPoint? GetEndPoint(string url)
         {
-            Uri connectionUri;
+            Uri? connectionUri;
             if (url != null && Uri.TryCreate(url, UriKind.Absolute, out connectionUri))
             {
                 if (connectionUri.Scheme != Utils.UriSchemeOpcUdp)
@@ -73,7 +73,7 @@ namespace Opc.Ua.PubSub.Transport
                     hostName = "127.0.0.1";
                 }
 
-                IPAddress ipAddress;
+                IPAddress? ipAddress;
                 if (IPAddress.TryParse(hostName, out ipAddress))
                 {
                     return new IPEndPoint(ipAddress, connectionUri.Port);
@@ -161,7 +161,7 @@ namespace Opc.Ua.PubSub.Transport
                     continue;
                 }
 
-                UdpClient udpClient = CreateUdpClientForNetworkInterface(pubSubContext, nic, configuredEndpoint);
+                UdpClient? udpClient = CreateUdpClientForNetworkInterface(pubSubContext, nic, configuredEndpoint);
                 if (udpClient == null) continue;
                 //store UdpClient
                 udpClients.Add(udpClient);
@@ -178,9 +178,9 @@ namespace Opc.Ua.PubSub.Transport
         /// <param name="networkInterface"></param>
         /// <param name="configuredEndpoint"></param>
         /// <returns></returns>
-        private static UdpClient CreateUdpClientForNetworkInterface(UsedInContext pubSubContext, NetworkInterface networkInterface, IPEndPoint configuredEndpoint)
+        private static UdpClient? CreateUdpClientForNetworkInterface(UsedInContext pubSubContext, NetworkInterface networkInterface, IPEndPoint configuredEndpoint)
         {
-            UdpClient udpClient = null;
+            UdpClient? udpClient = null;
             IPInterfaceProperties ipProps = networkInterface.GetIPProperties();
             IPAddress localAddress = IPAddress.Any;
 
@@ -236,7 +236,7 @@ namespace Opc.Ua.PubSub.Transport
                 {
                     //cleanup 
                     udpClient.Dispose();
-                    udpClient = null;
+                    udpClient = null!;
                 }
             }
 

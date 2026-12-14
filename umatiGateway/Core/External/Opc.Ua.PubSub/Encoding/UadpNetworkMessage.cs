@@ -31,6 +31,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using static Opc.Ua.Utils;
 
 #pragma warning disable CS0618
@@ -50,13 +51,13 @@ namespace Opc.Ua.PubSub.Encoding
         private const byte kPublishedIdResetMask = 0xFC;
 
         private byte m_uadpVersion;
-        private object m_publisherId;
+        private object? m_publisherId;
         private UADPNetworkMessageType m_uadpNetworkMessageType;
         private UADPNetworkMessageDiscoveryType m_discoveryType;
-        private ushort[] m_dataSetWriterIds;
+        private ushort[] m_dataSetWriterIds = Array.Empty<ushort>();
 
-        private WriterGroupDataType m_dataSetWriterConfiguration;
-        private StatusCode[] m_statusCodes;
+        private WriterGroupDataType? m_dataSetWriterConfiguration;
+        private StatusCode[] m_statusCodes = Array.Empty<StatusCode>();
         #endregion
 
         #region Constructor
@@ -73,7 +74,7 @@ namespace Opc.Ua.PubSub.Encoding
         /// </summary>
         /// <param name="writerGroupConfiguration">The <see cref="WriterGroupDataType"/> conflagration object that produced this message.</param> 
         /// <param name="uadpDataSetMessages"><see cref="UadpDataSetMessage"/> list as input</param>
-        public UadpNetworkMessage(WriterGroupDataType writerGroupConfiguration, List<UadpDataSetMessage> uadpDataSetMessages)
+        public UadpNetworkMessage(WriterGroupDataType? writerGroupConfiguration, List<UadpDataSetMessage> uadpDataSetMessages)
             : base(writerGroupConfiguration, uadpDataSetMessages?.ConvertAll<UaDataSetMessage>(x => (UaDataSetMessage)x) ?? new List<UaDataSetMessage>())
         {
             UADPVersion = kUadpVersion;
@@ -202,7 +203,7 @@ namespace Opc.Ua.PubSub.Encoding
         /// <summary>
         /// Get the DataSetWriterConfig
         /// </summary>
-        public WriterGroupDataType DataSetWriterConfiguration
+        public WriterGroupDataType? DataSetWriterConfiguration
         {
             get
             {
@@ -258,7 +259,7 @@ namespace Opc.Ua.PubSub.Encoding
         /// <summary>
         /// Get and Set PublisherId type
         /// </summary>
-        public object PublisherId
+        public object? PublisherId
         {
             get { return m_publisherId; }
             set
@@ -266,7 +267,7 @@ namespace Opc.Ua.PubSub.Encoding
                 // Just in case value is a positive signed Integer 
                 // Try to bring it to an accepted type (will overflow if value doesn't fit)
 
-                object adjustedValue = value;
+                object? adjustedValue = value;
                 switch (value)
                 {
                     case Int16 int16Value:
@@ -386,7 +387,7 @@ namespace Opc.Ua.PubSub.Encoding
         /// <summary>
         /// Get and Set MessageNonce contains [NonceLength]
         /// </summary>
-        public byte[] MessageNonce { get; set; }
+        public byte[] MessageNonce { get; set; } = Array.Empty<byte>();
 
         /// <summary>
         /// Get and Set SecurityFooterSize
@@ -400,7 +401,7 @@ namespace Opc.Ua.PubSub.Encoding
         /// <summary>
         /// Get and Set SecurityFooter
         /// </summary>
-        public byte[] SecurityFooter { get; set; }
+        public byte[] SecurityFooter { get; set; } = Array.Empty<byte>();
 
         #endregion
 
@@ -409,7 +410,7 @@ namespace Opc.Ua.PubSub.Encoding
         /// <summary>
         /// Get and Set Signature
         /// </summary>
-        public byte[] Signature { get; set; }
+        public byte[] Signature { get; set; } = Array.Empty<byte>();
 
         #endregion
 
@@ -417,7 +418,7 @@ namespace Opc.Ua.PubSub.Encoding
         /// <summary>
         /// Discovery Publisher Endpoints message
         /// </summary>
-        internal EndpointDescription[] PublisherEndpoints { get; set; }
+        internal EndpointDescription[] PublisherEndpoints { get; set; } = Array.Empty<EndpointDescription>();
 
 
 
@@ -914,7 +915,8 @@ namespace Opc.Ua.PubSub.Encoding
         private void DecodeMetaDataMessage(BinaryDecoder binaryDecoder)
         {
             DataSetWriterId = binaryDecoder.ReadUInt16("DataSetWriterId");
-            m_metadata = binaryDecoder.ReadEncodeable("MetaData", typeof(DataSetMetaDataType)) as DataSetMetaDataType;
+            m_metadata = binaryDecoder.ReadEncodeable("MetaData", typeof(DataSetMetaDataType)) as DataSetMetaDataType
+                ?? throw new InvalidDataException("UADP metadata message contains no valid DataSetMetaDataType.");
 
             // temporary write StatusCode.Good 
             StatusCode statusCode = binaryDecoder.ReadStatusCode("StatusCode");
@@ -928,7 +930,8 @@ namespace Opc.Ua.PubSub.Encoding
         /// <param name="binaryDecoder"></param>
         private void DecodePublisherEndpoints(BinaryDecoder binaryDecoder)
         {
-            PublisherEndpoints = (EndpointDescription[])binaryDecoder.ReadEncodeableArray("Endpoints", typeof(EndpointDescription));
+            PublisherEndpoints = binaryDecoder.ReadEncodeableArray("Endpoints", typeof(EndpointDescription))
+                ?.Cast<EndpointDescription>().ToArray() ?? Array.Empty<EndpointDescription>();
 
             PublisherProvideEndpoints = binaryDecoder.ReadStatusCode("statusCode");
 
@@ -941,11 +944,11 @@ namespace Opc.Ua.PubSub.Encoding
         /// <param name="binaryDecoder">the decoder</param>
         private void DecodeDataSetWriterConfigurationMessage(BinaryDecoder binaryDecoder)
         {
-            DataSetWriterIds = binaryDecoder.ReadUInt16Array("DataSetWriterIds").ToArray();
+            DataSetWriterIds = binaryDecoder.ReadUInt16Array("DataSetWriterIds")?.ToArray() ?? Array.Empty<ushort>();
 
             var dataSetWriterConfigurationDecoded = binaryDecoder.ReadEncodeable("DataSetWriterConfiguration", typeof(WriterGroupDataType)) as WriterGroupDataType;
 
-            DataSetWriterConfiguration = dataSetWriterConfigurationDecoded.MaxNetworkMessageSize != 0
+            DataSetWriterConfiguration = dataSetWriterConfigurationDecoded != null && dataSetWriterConfigurationDecoded.MaxNetworkMessageSize != 0
                 ? dataSetWriterConfigurationDecoded
                 : null;
 
@@ -1058,7 +1061,7 @@ namespace Opc.Ua.PubSub.Encoding
                 // Collect DataSetSetMessages headers
                 for (int index = 0; index < DataSetMessages.Count; index++)
                 {
-                    UadpDataSetMessage uadpDataSetMessage = DataSetMessages[index] as UadpDataSetMessage;
+                    UadpDataSetMessage? uadpDataSetMessage = DataSetMessages[index] as UadpDataSetMessage;
                     if (uadpDataSetMessage != null && uadpDataSetMessage.DataSet != null)
                     {
                         encoder.WriteUInt16("DataSetWriterId", uadpDataSetMessage.DataSetWriterId);
@@ -1415,7 +1418,7 @@ namespace Opc.Ua.PubSub.Encoding
         private void DecodeDiscoveryRequest(BinaryDecoder binaryDecoder)
         {
             m_discoveryType = (UADPNetworkMessageDiscoveryType)binaryDecoder.ReadByte("RequestType");
-            DataSetWriterIds = binaryDecoder.ReadUInt16Array("DataSetWriterIds")?.ToArray();
+            DataSetWriterIds = binaryDecoder.ReadUInt16Array("DataSetWriterIds")?.ToArray() ?? Array.Empty<ushort>();
         }
 
         /// <summary>

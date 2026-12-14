@@ -45,7 +45,7 @@ namespace Opc.Ua.PubSub
         private double m_nextPublishTick = 0;
 
         // event used to cancel run
-        private CancellationTokenSource m_cancellationToken = new CancellationTokenSource();
+        private CancellationTokenSource? m_cancellationToken = new CancellationTokenSource();
 
         #region Constructor
         /// <summary>
@@ -161,7 +161,7 @@ namespace Opc.Ua.PubSub
             }
             do
             {
-                if (m_cancellationToken.IsCancellationRequested)
+                if (m_cancellationToken == null || m_cancellationToken.IsCancellationRequested)
                 {
                     break;
                 }
