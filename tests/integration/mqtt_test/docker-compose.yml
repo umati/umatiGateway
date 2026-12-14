@@ -16,6 +16,9 @@ services:
     depends_on:
       - mqtt_broker
       - opcuaserver
-    image: localhost:5000/umati/umatigateway:${DOCKER_METADATA_OUTPUT_VERSION}
+    image: localhost:5000/umati/umatigateway:${DOCKER_METADATA_OUTPUT_VERSION:?Set DOCKER_METADATA_OUTPUT_VERSION}
+    pull_policy: always
+    healthcheck:
+      disable: true
     volumes:
       - ./SimpleConfig/umatiGatewayConfig.xml:/app/umatiGatewayConfig.xml

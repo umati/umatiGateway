@@ -294,10 +294,10 @@ namespace Opc.Ua.PubSub.Transport
             {
                 newsocket = new UdpClientUnicast(ucastSocket.Address, ucastSocket.Port);
             }
-                if (newsocket == null)
-                {
-                    return;
-                }
+            if (newsocket == null)
+            {
+                return;
+            }
             m_discoveryUdpClients.Remove(socket);
             m_discoveryUdpClients.Add(newsocket);
             socket.Close();

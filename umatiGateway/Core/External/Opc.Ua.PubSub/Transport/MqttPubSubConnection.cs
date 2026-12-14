@@ -262,12 +262,12 @@ namespace Opc.Ua.PubSub.Transport
                         try
                         {
                             string? queueName = null;
-                              WriterGroupDataType? writerGroupConfiguration = networkMessage.WriterGroupConfiguration;
-                              if (writerGroupConfiguration == null)
-                              {
-                                  // Publishing requires the writer group used to resolve the broker topic.
-                                  return false;
-                              }
+                            WriterGroupDataType? writerGroupConfiguration = networkMessage.WriterGroupConfiguration;
+                            if (writerGroupConfiguration == null)
+                            {
+                                // Publishing requires the writer group used to resolve the broker topic.
+                                return false;
+                            }
 
                             BrokerTransportQualityOfService qos = BrokerTransportQualityOfService.AtLeastOnce;
 

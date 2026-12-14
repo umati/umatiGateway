@@ -4,6 +4,8 @@ Copyright (c) 2025 Sebastian Friedl FVA GmbH - interop4x. All rights reserved.
 """
 
 import json
+import os
+import threading
 import time
 import unittest
 from typing import Any, Optional
@@ -13,7 +15,7 @@ import paho.mqtt.client as mqtt
 
 
 class TestMqttSampleServer(unittest.TestCase):
-    """Class repesenting a Testcase"""
+    """Class representing a Testcase"""
 
     client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
 
@@ -93,6 +95,95 @@ class TestMqttSampleServer(unittest.TestCase):
         except jsonschema.exceptions.ValidationError as e:
             print(e)
             self.fail(f"Message is of {topic} is not correct!")
+
+    def test_pubsub_nuget_data_and_metadata(self) -> None:
+        """Verify that the official PubSub publisher emits JSON data and metadata."""
+        # pylint: disable=too-many-locals
+        if os.getenv("TEST_NUGET_PUBSUB") != "1":
+            self.skipTest("NuGet PubSub integration test not enabled")
+
+        # Dedicated client: do not alter the V2 test client's callbacks.
+        client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
+        connected = threading.Event()
+        subscribed = threading.Event()
+        completed = threading.Event()
+        lock = threading.Lock()
+
+        messages: dict[str, bytes] = {}
+        errors: list[str] = []
+        topic_filter = "opcua/umati/v3/json/#"
+
+        def on_connect(client, userdata, flags, reason_code, properties):
+            # pylint: disable=unused-argument
+            if reason_code.is_failure:
+                errors.append(f"Connection failed: {reason_code}")
+                connected.set()
+                return
+
+            result, _ = client.subscribe(topic_filter)
+            if result != mqtt.MQTT_ERR_SUCCESS:
+                errors.append(f"Subscription failed: {result}")
+            connected.set()
+
+        def on_subscribe(client, userdata, mid, reason_codes, properties):
+            # pylint: disable=unused-argument
+            if any(code.is_failure for code in reason_codes):
+                errors.append("V3 subscription rejected")
+            subscribed.set()
+
+        def on_message(client, userdata, message):
+            # pylint: disable=unused-argument
+            with lock:
+                messages.setdefault(message.topic, message.payload)
+                has_data = any("/json/data/" in topic for topic in messages)
+                has_metadata = any("/json/metadata/" in topic for topic in messages)
+                if has_data and has_metadata:
+                    completed.set()
+
+        client.on_connect = on_connect
+        client.on_subscribe = on_subscribe
+        client.on_message = on_message
+
+        try:
+            client.connect("localhost", 1883, 60)
+            client.loop_start()
+
+            self.assertTrue(connected.wait(10), "V3 MQTT connection timeout")
+            self.assertFalse(errors, str(errors))
+
+            self.assertTrue(subscribed.wait(10), "V3 subscription timeout")
+            self.assertFalse(errors, str(errors))
+
+            finished = completed.wait(45)
+
+            with lock:
+                received = dict(messages)
+
+            self.assertTrue(
+                finished,
+                f"V3 PubSub timeout; observed topics: "
+                f"{sorted(messages)}; errors: {errors}",
+            )
+
+            data = [
+                (topic, payload)
+                for topic, payload in received.items()
+                if "/json/data/" in topic
+            ]
+            metadata = [
+                (topic, payload)
+                for topic, payload in received.items()
+                if "/json/metadata/" in topic
+            ]
+
+            for topic, payload in (data[0], metadata[0]):
+                with self.subTest(topic=topic):
+                    decoded = json.loads(payload.decode("utf-8"))
+                    self.assertIsInstance(decoded, dict)
+                    self.assertTrue(decoded)
+        finally:
+            client.disconnect()
+            client.loop_stop()
 
     def receive_message(self, topic: str, timeout: int = 10) -> Any:
         """
